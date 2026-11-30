@@ -115,11 +115,17 @@ function bossBarAndMessages(g, now) {
   }
   if (P.totem) g.drawImage(IMG.ibiza, VX + 3, VY + 29, 19, 19 * IMG.ibiza.height / IMG.ibiza.width);                       // the held totem
   const boss = things.find(t => t.kind === 'boss' && !t.minion && t.state !== 'dead');
+  if (boss && boss.hidden && !showing) {                                                                                 // the boss has vanished: make it impossible to miss
+    const left = things.filter(m => m.minion && m.state !== 'dead').length, on = Math.floor(now * 3) % 2;
+    g.fillStyle = `rgba(40,70,160,${0.12 + 0.06 * on})`; g.fillRect(VX, VY, W, VH);
+    outlined(g, 'THE BOSS HAS VANISHED', VX + W / 2, VY + 46, on ? '#fff' : '#9cf', `11px ${JANK.num}`);
+    outlined(g, `KILL THE WAVE FIRST - ${left} LEFT`, VX + W / 2, VY + 60, '#ffe14a', `9px ${JANK.num}`);
+  }
   if (boss && !showing && P.gateOpen) {                                                                                                 // boss health bar along the bottom of the view
     const x = VX + 26, y = VY + VH - 12, w = W - 52;
-    outlined(g, boss.name, VX + W / 2, y - 3, '#ff3a2a', `9px ${JANK.num}`);
+    outlined(g, boss.name + (boss.hidden ? ' - VANISHED' : ''), VX + W / 2, y - 3, boss.hidden ? '#9cf' : '#ff3a2a', `9px ${JANK.num}`);
     g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = '#400'; g.fillRect(x, y, w, 5);
-    g.fillStyle = boss.phase > 0 && Math.floor(now * 12) % 2 ? '#fff' : '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
+    g.fillStyle = boss.hidden ? '#667' : boss.phase > 0 && Math.floor(now * 12) % 2 ? '#fff' : '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
     g.fillStyle = '#000'; for (let k = 1; k <= boss.nWaves; k++) g.fillRect(x + w * (1 - k / (boss.nWaves + 1)) - 1, y, 2, 5);   // stage breaks
   }
 }
@@ -150,7 +156,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyM') miniOn = !miniOn; });
 function minimap(g) {
   if (!miniOn || mode !== 'play' || !map) return;
   const w = map[0].length, h = map.length, s = Math.min(70 / w, 88 / h), mw = w * s, mh = h * s, x0 = VX + W - mw - 4, y0 = VY + 4;
-  const key = map.length + ':' + levelNo + ':' + P.gateOpen;
+  const key = map.length + ':' + levelNo + ':' + P.gateOpen + P.gateShut;
   if (key !== miniKey) {                                                                                  // redraw the cached walls when the level or gate changes
     miniKey = key; miniImg = document.createElement('canvas'); miniImg.width = Math.ceil(mw); miniImg.height = Math.ceil(mh);
     const m = miniImg.getContext('2d');
@@ -158,7 +164,7 @@ function minimap(g) {
   }
   g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x0 - 1, y0 - 1, mw + 2, mh + 2); g.drawImage(miniImg, x0, y0);
   const dot = (x, y, c, r) => { g.fillStyle = c; g.fillRect(x0 + x * s - r / 2, y0 + y * s - r / 2, r, r); };
-  for (const t of things) if (!t.gone && ((isEnemy(t) && t.state === 'chase') || t.kind === 'ibiza')) dot(t.x, t.y, t.kind === 'ibiza' ? '#6ff' : t.kind === 'boss' ? '#f0f' : '#f33', t.kind === 'boss' ? 3 : 1.6);
+  for (const t of things) if (!t.gone && ((isEnemy(t) && t.state === 'chase' && !t.hidden) || t.kind === 'ibiza')) dot(t.x, t.y, t.kind === 'ibiza' ? '#6ff' : t.kind === 'boss' ? '#f0f' : '#f33', t.kind === 'boss' ? 3 : 1.6);
   dot(P.x, P.y, '#ff0', 2.4); g.strokeStyle = '#ff0'; g.beginPath(); g.moveTo(x0 + P.x * s, y0 + P.y * s); g.lineTo(x0 + (P.x + P.dx * 2.5) * s, y0 + (P.y + P.dy * 2.5) * s); g.stroke();
 }
 

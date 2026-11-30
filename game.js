@@ -162,13 +162,15 @@ function awardToken() { // every horse is dead: you get the Evil Token, and the 
     speed: 1.5 + 0.25 * levelNo, dmg: 45, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
+let gateCells = [];
+function setGate(ch) { gateCells.forEach(([x, y]) => map[y][x] = ch); }
 function openGate() { // the Evil Token opens the boss area; the boss (already waiting inside) wakes up
-  P.gateOpen = true; map.forEach(r => r.forEach((c, x) => { if (c === 'G') r[x] = '.'; }));
+  P.gateOpen = true; gateCells = []; map.forEach((r, y) => r.forEach((c, x) => { if (c === 'G') { r[x] = '.'; gateCells.push([x, y]); } }));
   sfx('die'); sfx('neigh', 1); say('THE TOKEN OPENS THE GATE - SOMETHING HUGE WAKES UP', 3.5);
 }
 const PHASE_SECS = 2.6, BEAM_AT = 1.4, BEAM_SECS = 1;   // a boss stage break: he flashes (can't act or be hurt) for PHASE_SECS; the wave beams down when BEAM_AT is left
 function hurtHorse(t, n) {
-  if (t.phase > 0 || t.beam > 0) return;                                            // flashing boss / horses still beaming in can't be hurt
+  if (t.phase > 0 || t.beam > 0 || t.hidden) return;                                            // flashing boss / horses still beaming in can't be hurt
   t.hp -= n; t.state = 'chase';
   const lim = t.maxhp * (1 - (t.waves + 1) / (t.nWaves + 1));                      // the health where this boss's next stage ends
   if (t.kind === 'boss' && !t.minion && t.waves < t.nWaves && t.hp <= lim) {
@@ -177,7 +179,7 @@ function hurtHorse(t, n) {
     say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
   } else if (t.hp <= 0) {
     t.state = 'dead'; sfx('die');
-    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOOR IS OPEN', 3); } }
+    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOORS ARE OPEN', 3); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
     t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
@@ -260,7 +262,11 @@ function bfsPath(a, b) { // shortest walkable route between two things, as a lis
 function bossStep(t, dt, d) { // huge: follows the shortest route and hits very hard when he reaches you
   if (!P.gateOpen) return;                                                         // asleep behind the gate until the token opens it
   if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); t.z = 0; return; } // slumps to the floor
-  if (t.phase > 0) { const was = t.phase; t.phase -= dt; if (was > BEAM_AT && t.phase <= BEAM_AT) summonWave(t, t.waves - 1); return; } // stage break: frozen
+  if (t.phase > 0) { const was = t.phase; t.phase -= dt; if (was > BEAM_AT && t.phase <= BEAM_AT) { summonWave(t, t.waves - 1); t.hidden = true; t.atk = null; t.warn = false; } return; } // stage break: frozen, then he vanishes as the wave beams in
+  if (t.hidden) {                                                                  // invisible, still and harmless until every horse of the wave is dead
+    if (things.some(m => m.minion && m.state !== 'dead')) return;
+    t.hidden = false; t.cd = 1.5; t.atkCd = 3; sfx('neigh', 1); say('THE BOSS RETURNS', 2.5);
+  }
   t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = t.sz + 0.15 * Math.sin(clock() * 1.4);
   if (t.sprite === 'bossFace') t.z = 0.5 + 0.12 * Math.sin(clock() * 1.1);         // the face hovers
   if (!t.minion && bossAttack(t, dt, d)) return;
@@ -285,7 +291,7 @@ function shoot() {
     const a = a0 + (Math.random() - 0.5) * gun.spread, rx = Math.cos(a), ry = Math.sin(a);
     let best = null, bd = castRay(P.x, P.y, rx, ry).dist;
     for (const t of things) {
-      if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead' || t.phase > 0 || t.beam > 0) continue;
+      if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead' || t.phase > 0 || t.beam > 0 || t.hidden) continue;
       const ex = t.x - P.x, ey = t.y - P.y, along = ex * rx + ey * ry;
       if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? t.hitR || t.sz * 0.35 : t.kind === 'greenhorse' ? 0.6 : t.kind === 'minihorse' ? 0.25 : 0.35)) { best = t; bd = along; }
     }
@@ -321,8 +327,12 @@ function update(dt) {
       else if (levelNo + 1 < LEVELS.length) { levelNo++; reset(true); }
       else { mode = 'win'; document.exitPointerLock?.(); }
     } else if (bump === 'G') {
-      if (P.gotToken) openGate(); else say('THE BOSS GATE NEEDS AN EVIL TOKEN - KILL EVERY HORSE', 2);
+      if (P.gateShut) say('THE DOOR IS SHUT - KILL THE BOSS', 2); else if (P.gotToken) openGate(); else say('THE BOSS GATE NEEDS AN EVIL TOKEN - KILL EVERY HORSE', 2);
     }
+  }
+  if (P.gateOpen && !P.gateShut && !P.bossDead) {                                 // step inside the boss area and the door slams shut behind you
+    const b = things.find(t => t.kind === 'boss' && !t.minion);
+    if (b && b.room.has(Math.floor(P.x) + ',' + Math.floor(P.y))) { P.gateShut = true; setGate('G'); sfx('die'); say('THE DOOR SLAMS SHUT - NO ESCAPE', 3); }
   }
   if (keys.Space || keys.mouse) shoot();
   P.safe -= dt; P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
@@ -444,7 +454,7 @@ function render(now) {
 
   // sprites, far to near, clipped per column against the wall depth
   const inv = 1 / (P.px * P.dy - P.dx * P.py);
-  const vis = things.filter(t => !t.gone).map(t => {
+  const vis = things.filter(t => !t.gone && !t.hidden).map(t => {
     const rx = t.x - P.x, ry = t.y - P.y;
     return { t, tx: inv * (P.dy * rx - P.dx * ry), ty: inv * (-P.py * rx + P.px * ry) };
   }).filter(s => s.ty > 0.1).sort((a, b) => b.ty - a.ty);
