@@ -118,7 +118,8 @@ function bossBarAndMessages(g, now) {
     const x = VX + 26, y = VY + VH - 12, w = W - 52;
     outlined(g, boss.name, VX + W / 2, y - 3, '#ff3a2a', `9px ${JANK.num}`);
     g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = '#400'; g.fillRect(x, y, w, 5);
-    g.fillStyle = '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
+    g.fillStyle = boss.phase > 0 && Math.floor(now * 12) % 2 ? '#fff' : '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
+    g.fillStyle = '#000'; for (let k = 1; k <= boss.nWaves; k++) g.fillRect(x + w * (1 - k / (boss.nWaves + 1)) - 1, y, 2, 5);   // stage breaks
   }
 }
 

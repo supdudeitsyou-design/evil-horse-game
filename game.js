@@ -163,15 +163,21 @@ function openGate() { // the Evil Token opens the boss area; the boss (already w
   P.gateOpen = true; map.forEach(r => r.forEach((c, x) => { if (c === 'G') r[x] = '.'; }));
   sfx('die'); sfx('neigh', 1); say('THE TOKEN OPENS THE GATE - SOMETHING HUGE WAKES UP', 3.5);
 }
+const PHASE_SECS = 2.6, BEAM_AT = 1.4, BEAM_SECS = 1;   // a boss stage break: he flashes (can't act or be hurt) for PHASE_SECS; the wave beams down when BEAM_AT is left
 function hurtHorse(t, n) {
+  if (t.phase > 0 || t.beam > 0) return;                                            // flashing boss / horses still beaming in can't be hurt
   t.hp -= n; t.state = 'chase';
-  if (t.hp <= 0) {
+  const lim = t.maxhp * (1 - (t.waves + 1) / (t.nWaves + 1));                      // the health where this boss's next stage ends
+  if (t.kind === 'boss' && !t.minion && t.waves < t.nWaves && t.hp <= lim) {
+    t.hp = lim; t.phase = PHASE_SECS; t.cd = 1; sfx('neigh', 1);
+    const type = WAVE_TYPES[LEVEL_WAVES[levelNo][t.waves]];
+    say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
+  } else if (t.hp <= 0) {
     t.state = 'dead'; sfx('die');
     if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOOR IS OPEN', 3); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
     t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
-    if (t.kind === 'boss' && !t.minion) while (t.waves < t.nWaves && t.hp <= t.maxhp * (1 - (t.waves + 1) / (t.nWaves + 1))) summonWave(t, t.waves++);
   }
 }
 // The boss's waves, in order. Each level lists its own: level 1 has three, level 2 adds the green horse, level 3 has five and ends
@@ -187,7 +193,7 @@ const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green
 const BOSS_HP = [900, 2000, 5000];                   // each boss is tougher than the last; the final one has a huge pile
 function summonWave(boss, w) {
   const type = WAVE_TYPES[LEVEL_WAVES[levelNo][w]];
-  say(`WAVE ${w + 1} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, 2.5); sfx('neigh', 1);
+  sfx('die');
   const spot = () => {                                                              // somewhere free in the boss's line of sight
     for (let k = 0; k < 60; k++) {
       const a = Math.random() * 6.283, r = 2.5 + Math.random() * 3 + Math.max(0, boss.sz - 6), x = boss.x + Math.cos(a) * r, y = boss.y + Math.sin(a) * r;
@@ -197,8 +203,8 @@ function summonWave(boss, w) {
   };
   for (let i = 0; i < type.n; i++) {
     const [x, y] = spot();
-    if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 35, hp: type.hp, maxhp: type.hp, minion: true, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
-    else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
+    if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 35, hp: type.hp, maxhp: type.hp, minion: true, beam: BEAM_SECS, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
+    else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, beam: BEAM_SECS, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
   }
   for (let i = 0; i < levelNo + 2; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }   // more ammo on the harder fights
 }
@@ -221,6 +227,7 @@ function bfsPath(a, b) { // shortest walkable route between two things, as a lis
 function bossStep(t, dt, d) { // huge: follows the shortest route and hits very hard when he reaches you
   if (!P.gateOpen) return;                                                         // asleep behind the gate until the token opens it
   if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); t.z = 0; return; } // slumps to the floor
+  if (t.phase > 0) { const was = t.phase; t.phase -= dt; if (was > BEAM_AT && t.phase <= BEAM_AT) summonWave(t, t.waves - 1); return; } // stage break: frozen
   t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = t.sz + 0.15 * Math.sin(clock() * 1.4);
   if (t.sprite === 'bossFace') t.z = 0.5 + 0.12 * Math.sin(clock() * 1.1);         // the face hovers
   if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
@@ -240,7 +247,7 @@ function shoot() {
     const a = a0 + (Math.random() - 0.5) * 0.12, rx = Math.cos(a), ry = Math.sin(a);
     let best = null, bd = castRay(P.x, P.y, rx, ry).dist;
     for (const t of things) {
-      if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead') continue;
+      if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead' || t.phase > 0 || t.beam > 0) continue;
       const ex = t.x - P.x, ey = t.y - P.y, along = ex * rx + ey * ry;
       if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? t.hitR || t.sz * 0.35 : t.kind === 'greenhorse' ? 0.6 : t.kind === 'minihorse' ? 0.25 : 0.35)) { best = t; bd = along; }
     }
@@ -297,6 +304,7 @@ function update(dt) {
       }
       continue;
     }
+    if (t.beam > 0) { t.beam -= dt; continue; }                                     // still beaming down: can't move or bite
     if (t.kind === 'boss') { bossStep(t, dt, d); continue; }
     if (t.state === 'dead') continue;
     t.cd -= dt; t.pain -= dt; t.attack -= dt;
@@ -401,9 +409,16 @@ function render(now) {
   for (const { t, tx, ty } of vis) {
     const [img, sx, sy, sw, sh, flip] = spriteFor(t, now), h = t.size * VH / ty, w = h * sw / sh;
     const top = HALF + HALF / ty - h - (t.z || 0) * VH / ty, left = (W / 2) * (1 + tx / ty) - w / 2;
+    if (t.phase > 0 && Math.floor(now * 12) % 2) ctx.globalAlpha = 0.25;            // a boss between stages flashes
     for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + w); x++) {
       const col = Math.floor((x - left) * sw / w);
       if (ty < zbuf[x]) ctx.drawImage(img, sx + (flip ? sw - 1 - col : col), sy, 1, sh, x, top, 1, h);
+    }
+    ctx.globalAlpha = 1;
+    if (t.beam > 0) {                                                               // the bright white beam a wave horse arrives in
+      const bw = Math.max(w, 0.9 * VH / ty), bl = (W / 2) * (1 + tx / ty) - bw / 2;
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(1, t.beam * 1.4)})`;
+      for (let x = Math.max(0, Math.floor(bl)); x < Math.min(W, bl + bw); x++) if (ty < zbuf[x]) ctx.fillRect(x, 0, 1, top + h);
     }
   }
 
