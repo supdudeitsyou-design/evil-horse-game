@@ -128,6 +128,22 @@ function weaponIcon(g) { // the gun you hold, in the first slot of the right-han
   if (P.weapon === 'pistol') g.drawImage(IMG.sheet_pistol, 170, 85, 130, 95, 300, 18, 18, 13); else g.drawImage(IMG.sheet_shotgun, 110, 30, 170, 150, 300, 17, 18, 16);
 }
 
+// The shotgun unlock: it slowly comes down out of the sky inside a bright beam of light, hangs there, then fades into your hands.
+function gunShow(g, now) {
+  const t = now - gunAt; if (t < 0 || t > GUN_SECS) return;
+  const cx = VX + W / 2, fade = Math.min(1, (GUN_SECS - t) / 0.8), p = Math.min(1, t / (GUN_SECS - 1)), ease = 1 - (1 - p) * (1 - p) * (1 - p);
+  const y = VY - 70 + ease * 150, flick = 0.8 + 0.2 * Math.sin(t * 23);
+  g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip(); g.globalAlpha = fade;
+  g.fillStyle = `rgba(0,0,0,${0.5 * Math.min(1, t * 2)})`; g.fillRect(VX, VY, W, VH);
+  const beam = g.createLinearGradient(0, VY, 0, VY + VH); beam.addColorStop(0, `rgba(255,255,255,${0.95 * flick})`); beam.addColorStop(1, `rgba(255,255,230,${0.25 * flick})`);
+  g.fillStyle = beam; g.beginPath(); g.moveTo(cx - 12, VY); g.lineTo(cx + 12, VY); g.lineTo(cx + 60, VY + VH); g.lineTo(cx - 60, VY + VH); g.fill();
+  const glow = g.createRadialGradient(cx, y + 50, 0, cx, y + 50, 90); glow.addColorStop(0, `rgba(255,255,255,${flick})`); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = glow; g.fillRect(cx - 90, y - 40, 180, 180);
+  g.drawImage(IMG.sheet_shotgun, 0, 0, 320, 180, cx - 182, y - 40, 260, 146);   // the whole frame, so the barrel shows
+  outlined(g, 'THE SHOTGUN', cx, VY + 20, '#fff', `10px ${JANK.num}`); outlined(g, 'IS YOURS', cx, VY + 33, '#ffe14a', `10px ${JANK.num}`);
+  g.restore();
+}
+
 // Minimap (top-right of the view, M toggles). Walls are cached per map; only awake horses show, so you still have to find the sleepers.
 let miniOn = true, miniKey = null, miniImg = null;
 addEventListener('keydown', e => { if (e.code === 'KeyM') miniOn = !miniOn; });
@@ -205,7 +221,7 @@ function drawScreen(now) {
   } else {                                                         // the horse trots in place
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
-  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock());
+  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock());
   for (const [x, y, ph] of EYES) {                                 // eyes in the dark, pulsing and blinking
     if ((now * 0.35 + ph) % 1 > 0.93) continue;
     const a = 0.55 + 0.45 * Math.sin(now * 1.7 + ph * 2);
