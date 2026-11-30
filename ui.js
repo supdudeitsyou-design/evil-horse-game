@@ -204,14 +204,15 @@ function drawScreen(now) {
     const fy = top + bh * (1 - Math.max(0, Math.min(1, frac)));
     g.save(); g.beginPath(); g.rect(x, fy, w, top + bh - fy); g.clip(); paint(x, w); g.restore();
   };
-  bar(-4, 9, P.ammo / 50, (x, w) => { g.fillStyle = '#e00000'; g.fillRect(x, top, w, bh); });                      // shells: red, clipped
+  const ak = WEAPONS[P.weapon].ammo;                                            // the bar shows the ammo of the gun in your hand
+  bar(-4, 9, P[ak] / AMMO[ak].max, (x, w) => { g.fillStyle = ak === 'bullets' ? '#e8b830' : '#e00000'; g.fillRect(x, top, w, bh); });  // bullets brass, shells red
   bar(13, 9, P.hp / 100, (x, w) => { g.fillStyle = '#1590d0'; g.fillRect(x, top, w, bh); });                       // health: blue
   bar(30, 9, Math.max(0.04, 1 - near / 12), (x, w) => {                                                            // horse sense: traffic light
     g.fillStyle = '#18ee18'; g.fillRect(x, top, w, bh);
     g.fillStyle = '#f0f010'; g.fillRect(x, top, w, bh * 0.45); g.fillStyle = '#ee0000'; g.fillRect(x, top, w, bh * 0.2);
   });
   g.font = `8px ${JANK.num}`; g.textAlign = 'left';
-  for (const [s, x] of [[String(P.ammo), 0], [String(Math.ceil(P.hp)), 14], [near < 12 ? '!'.repeat(Math.max(1, Math.ceil(3 - near / 4))) : '-', 32]]) {
+  for (const [s, x] of [[String(P[ak]), 0], [String(Math.ceil(P.hp)), 14], [near < 12 ? '!'.repeat(Math.max(1, Math.ceil(3 - near / 4))) : '-', 32]]) {
     g.fillStyle = '#000'; g.fillText(s, x + 0.6, top - 1.4); g.fillStyle = '#ff3a2a'; g.fillText(s, x, top - 2);
   }
   const [fx, fy, fw, fh] = [GOLD.x, GOLD.y, GOLD.w, GOLD.h], [ix, iy, iw, ih] = GOLD.in;

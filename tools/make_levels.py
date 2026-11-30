@@ -105,7 +105,7 @@ def farm():
     m.line(40, 18, 40, 27, "S", gaps=[(40, 22), (40, 23)])
     m.box(33, 29, 26, 17, "B"); m.fill(33, 35, 1, 3, "G"); m.set(50, 37, "Z")           # the boss barn: 24x15 inside, gate on the west
     m.set(3, 42, "P")
-    m.place(rnd, [("h", 30), ("f", 14)], 10, 3); m.place(rnd, [("a", 20), ("+", 10), ("I", 1)], 3, 2)
+    m.place(rnd, [("h", 30), ("f", 14)], 10, 3); m.place(rnd, [("b", 40), ("+", 10), ("I", 1)], 3, 2)
     return {"name": "THE EVIL HORSE FARM", "floor": T("farm", "sparse_grass"),
             "walls": {"#": "assets/textures/bark/bark_brown_02.jpg", "%": T("farm", "weathered_planks"), "&": T("farm", "reed_roof_04"),
                       "B": T("farm", "rusty_corrugated_iron"), "H": T("farm", "whitewashed_brick"), "S": T("farm", "stacked_stone_wall"),
@@ -134,7 +134,7 @@ def forest():
     for y in range(48, 51):
         for x in range(1, 59): m.set(x, y, "#")                                         # deep woods behind the circle
     m.seal_pockets("#")
-    m.place(rnd, [("h", 16), ("f", 10), ("m", 8)], 10, 3); m.place(rnd, [("a", 17), ("+", 9), ("I", 1)], 3, 2)
+    m.place(rnd, [("h", 16), ("f", 10), ("m", 8)], 10, 3); m.place(rnd, [("b", 36), ("+", 9), ("I", 1)], 3, 2)
     return {"name": "THE DARK FOREST", "floor": T("forest", "forest_floor"),
             "walls": {"#": T("forest", "pine_bark"), "&": T("forest", "moss_wood"), "T": T("forest", "forest_leaves_03"), "%": T("forest", "mossy_rock"),
                       "B": T("forest", "wood_trunk_wall"), "H": T("forest", "mossy_stone_wall")},
@@ -165,7 +165,7 @@ def city():
         else:                                                                           # an alley straight through
             ax = x + w // 2; m.fill(ax, y, 1, h, "."); m.keep.update((ax, j) for j in range(y, y + h))
     m.set(57, 59, "X"); m.set(2, 89, "P")
-    m.place(rnd, [("h", 22), ("f", 14), ("m", 14), ("g", 10)], 10, 3); m.place(rnd, [("a", 16), ("+", 15), ("I", 1)], 3, 2)
+    m.place(rnd, [("h", 22), ("f", 14), ("m", 14), ("g", 10)], 10, 3); m.place(rnd, [("a", 16), ("b", 32), ("+", 15), ("I", 1)], 3, 2)
     return {"name": "THE CITY", "emptySky": True, "floor": T("city", "road_damaged"),
             "walls": {"#": T("city", "concrete_wall_008"), "B": T("city", "red_brick_03"), "H": T("city", "factory_brick"), "W": T("city", "rectangular_facade_tiles"),
                       "T": T("city", "concrete_tile_facade"), "%": T("city", "rusty_metal_shutter"), "&": T("city", "container_side"), "S": T("city", "yellow_bricks")},
@@ -175,7 +175,7 @@ def city():
 HEAD = """// Three levels: a farm, a forest and a city. Built by tools/make_levels.py (re-running it overwrites this file).
 // Kill every horse to get the Evil Token; use it on the boss gate to wake him in his own arena; kill him to unlock the exit.
 // Solid: # outer wall  % & B H S W T E walls (each level's `walls` gives their textures)   G boss gate   X exit (locked until the boss is dead)
-// Z boss spawn   P player start   h horse   f fire horse   m blue mini horse   g green horse   + oil can (health)   a shells   I Seat Ibiza (totem)
+// Z boss spawn   P player start   h horse   f fire horse   m blue mini horse   g green horse   + oil can (health)   a shotgun shells   b pistol bullets   I Seat Ibiza (totem)
 """
 
 if __name__ == "__main__":

@@ -89,9 +89,9 @@ function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay,
 let tokensBase = 0;                                  // tokens held when the current level began, so dying and replaying cannot farm extras
 function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
-  const hp = next ? Math.max(P.hp, 60) : 100, ammo = next ? Math.max(P.ammo, 20) : 20;
+  const hp = next ? Math.max(P.hp, 60) : 100, ammo = next ? Math.max(P.ammo, 20) : 20, bullets = next ? Math.max(P.bullets, 40) : 40;
   map = LEVELS[levelNo].map.map(r => r.split(''));
-  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 && !(next && levelNo === 2) ? 'shotgun' : 'pistol', totem: !!next && P.totem, safe: 0 }; // totem: a held Seat Ibiza, kept between levels
+  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 && !(next && levelNo === 2) ? 'shotgun' : 'pistol', totem: !!next && P.totem, safe: 0 }; // totem: a held Seat Ibiza, kept between levels
   things = []; bossSpawn = null; tokenAt = -99;
   gunAt = next && levelNo === 2 ? clock() : -99; if (gunAt > 0) [0, 0.5, 1, 1.5, 3.2].forEach((s, i) => setTimeout(() => sfx('pickup'), s * 1000 + i * 40));
   P.gateOpen = !map.some(r => r.includes('G'));
@@ -105,7 +105,8 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'g') things.push({ ...at, kind: 'greenhorse', hp: 6, size: 1.6 }); // green horse: level 3 only
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 1, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
-    else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
+    else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });   // shotgun shells
+    else if (c === 'b') things.push({ ...at, kind: 'bullets', size: 0.3 });  // pistol bullets: much more common
     else if (c === 'I') things.push({ ...at, kind: 'ibiza', size: 0.6 });  // the Seat Ibiza: a totem of undying
     else return;
     row[x] = '.';
@@ -237,7 +238,8 @@ function summonWave(boss, w) {
     if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 35, hp: type.hp, maxhp: type.hp, minion: true, beam: BEAM_SECS, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
     else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, beam: BEAM_SECS, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
   }
-  for (let i = 0; i < (levelNo === 2 ? 6 : levelNo * 2 + 3); i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }   // more ammo on the harder fights
+  for (let i = 0; i < levelNo * 2 + 4; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'bullets', size: 0.3 }); }   // more ammo on the harder fights
+  if (levelNo === 2) for (let i = 0; i < 6; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }  // shells only where the shotgun is
 }
 function bfsPath(a, b) { // shortest walkable route between two things, as a list of [x,y] cells (the boss is too big to cut corners)
   const w = map[0].length, h = map.length, sx = Math.floor(a.x), sy = Math.floor(a.y), gx = Math.floor(b.x), gy = Math.floor(b.y);
@@ -270,11 +272,13 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
   if (d < reach + 0.4 && t.cd <= 0) { t.cd = 1.2; damage(t.dmg); sfx('neigh', 1); }
 }
 // big: damage a shot does to a horse (horses take one hit per shot; the boss takes dmg per pellet). The pistol is the starting gun: fast and accurate, one hard bullet. The shotgun unlocks at level 3: seven pellets, slow reload.
-const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.35, dmg: 55, spread2: 10, big: 1 }, shotgun: { pellets: 7, spread: 0.12, cd: 0.8, dmg: 10, spread2: 6, big: 2 } };
+const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.35, dmg: 55, spread2: 10, big: 1, ammo: 'bullets' }, shotgun: { pellets: 7, spread: 0.12, cd: 0.8, dmg: 10, spread2: 6, big: 2, ammo: 'ammo' } };
+const AMMO = { ammo: { max: 50, give: 5 }, bullets: { max: 100, give: 15 } };   // shells are scarce, bullets plentiful
 function shoot() {
   if (P.cd > 0) return;
-  if (P.ammo <= 0) { sfx('click'); P.cd = 0.3; return; }
-  const gun = WEAPONS[P.weapon]; P.ammo--; P.cd = gun.cd; P.flash = 0.12; sfx('shot');
+  const gun = WEAPONS[P.weapon];
+  if (P[gun.ammo] <= 0) { sfx('click'); P.cd = 0.3; return; }
+  P[gun.ammo]--; P.cd = gun.cd; P.flash = 0.12; sfx('shot');
   for (const t of things) if (isHorse(t) && t.state === 'idle' && Math.hypot(t.x - P.x, t.y - P.y) < 12) t.state = 'chase';
   const a0 = Math.atan2(P.dy, P.dx), dodged = new Map(), onceHit = new Set(); // dodged: mini horse -> did it jump this shot
   for (let i = 0; i < gun.pellets; i++) {
@@ -335,10 +339,10 @@ function update(dt) {
       if (d < 0.8 && !P.totem) { t.gone = true; P.totem = true; P.glow = 0.3; sfx('ibiza'); say('YOU GOT THE SEAT IBIZA - TOTEM OF UNDYING', 3); }
       continue;
     }
-    if (t.kind === 'health' || t.kind === 'ammo') {
-      if (d < 0.6 && (t.kind === 'health' ? P.hp < 100 : P.ammo < 50)) {
+    if (t.kind === 'health' || t.kind === 'ammo' || t.kind === 'bullets') {
+      if (d < 0.6 && (t.kind === 'health' ? P.hp < 100 : P[t.kind] < AMMO[t.kind].max)) {
         t.gone = true; P.glow = 0.3; sfx('pickup');
-        if (t.kind === 'health') P.hp = Math.min(100, P.hp + 25); else P.ammo = Math.min(50, P.ammo + (P.weapon === 'shotgun' ? 5 : 8));   // shotgun shells are scarcer
+        if (t.kind === 'health') P.hp = Math.min(100, P.hp + 25); else P[t.kind] = Math.min(AMMO[t.kind].max, P[t.kind] + AMMO[t.kind].give);
       }
       continue;
     }
@@ -522,6 +526,7 @@ ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, S
 loaded.then(() => {
   floorPats = LEVELS.map(l => viewCtx.createPattern(IMG[l.floor || 'floor'], 'repeat'));
   SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
+  IMG.bullets = tintSheet(IMG.ammo, '#e8b830');                                    // the bullet box: the shell box washed brass
   IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');
   buildUI(); // ui.js
   reset();

@@ -32,8 +32,8 @@ ctx.LEVELS.forEach(({ name, map: L }, n) => {
   // horses must be killable without the gate (their death is what makes the token); pickups may sit inside the boss area as a reward
   L.forEach((r, y) => [...r].forEach((c, x) => {
     if ("hfmg".includes(c)) assert(seen.has(x + "," + y), `${name}: horse '${c}' at ${x},${y} is walled off or behind the gate`);
-    if ("+a".includes(c)) assert(open.seen.has(x + "," + y), `${name}: pickup '${c}' at ${x},${y} is unreachable`);
+    if ("+ab".includes(c)) assert(open.seen.has(x + "," + y), `${name}: pickup '${c}' at ${x},${y} is unreachable`);
   }));
   const hs = [...L.join("")].filter(c => "hfmg".includes(c)).length;
-  console.log(`level ${n + 1} ${name} ok: ${W}x${H}, exit reachable, boss sealed behind the gate, ${hs} horses, ${[...L.join("")].filter(c => c === "a").length} shells, ${[...L.join("")].filter(c => c === "+").length} oil cans`);
+  console.log(`level ${n + 1} ${name} ok: ${W}x${H}, exit reachable, boss sealed behind the gate, ${hs} horses, ${[...L.join("")].filter(c => c === "a").length} shells, ${[...L.join("")].filter(c => c === "b").length} bullet boxes, ${[...L.join("")].filter(c => c === "+").length} oil cans`);
 });
