@@ -639,6 +639,14 @@ function overlay(title, lines, color, gif) {
   lines.forEach((l, i) => text(l, VX + W / 2, (gif ? 112 : 98) + i * 13, 9, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
 }
 
+function titleScreen() { // the title fills the whole screen: no HUD frame until a level starts
+  ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH);
+  ctx = screenCtx; ctx.imageSmoothingEnabled = false; ctx.drawImage(view, 0, 0, SW, SH); ctx.imageSmoothingEnabled = true; // the evil sky, stretched chunky
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, SW, SH);
+  ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START']
+    .forEach((l, i) => text(l, SW / 2, 122 + i * 14, 10, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
+}
+
 // ---------- loop + input ----------
 let last = 0;
 function frame(now) {
@@ -646,10 +654,10 @@ function frame(now) {
   const gunning = clock() - gunAt < GUN_SECS;
   if (!gunning && gunAt > 0) { gunAt = -99; P.weapon = 'shotgun'; }       // the shotgun lands in your hands
   if (mode === 'play' && clock() - tokenAt > TOKEN_SECS && !gunning) update(dt); // the Evil Token animation freezes everything
-  if (mode === 'title') { ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH); ctx = screenCtx; drawScreen(now / 1000); }
+  if (mode === 'title') titleScreen();
   else render(now / 1000);
   bigtitle.style.display = mode === 'title' && !window.introOn ? 'block' : 'none'; // intro.js drops its own copy in first
-  if (mode === 'title') overlay('EVIL HORSE GAME', ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START'], '#f22', true);
+  logo.style.display = mode === 'title' ? 'none' : '';                             // the corner logo belongs to the HUD
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
   if (mode === 'win') overlay('YOU ESCAPED', [`evil tokens: ${tokens} of ${LEVELS.length}`, 'click to play again'], '#4f4');
@@ -687,7 +695,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Digit1')
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-const bigtitle = document.getElementById('bigtitle');
+const bigtitle = document.getElementById('bigtitle'), logo = document.getElementById('logo');
 fitScreen(); addEventListener('resize', fitScreen); // ui.js: canvas pixels = displayed pixels
 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, SH / 2, 12, '#fff');
 loaded.then(() => {
