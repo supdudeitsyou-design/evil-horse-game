@@ -1,0 +1,448 @@
+{
+ "assets/textures/ground/grass_ground.jpg": {
+  "title": "Grass Ground",
+  "source": "https://polyhaven.com/a/grass_ground",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ground/forest_ground_04.jpg": {
+  "title": "Forest Ground 04",
+  "source": "https://polyhaven.com/a/forest_ground_04",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_diff_1k.jpg",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ground/burned_ground_01.jpg": {
+  "title": "Burned Ground 01",
+  "source": "https://polyhaven.com/a/burned_ground_01",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ground/brown_mud.jpg": {
+  "title": "Brown Mud",
+  "source": "https://polyhaven.com/a/brown_mud",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud/brown_mud_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/bark/bark_brown_02.jpg": {
+  "title": "Bark Brown 02",
+  "source": "https://polyhaven.com/a/bark_brown_02",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/bark/bark_willow.jpg": {
+  "title": "Bark Willow",
+  "source": "https://polyhaven.com/a/bark_willow",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_diff_1k.jpg",
+  "author": "Dario Barresi, Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/bark/bark_platanus.jpg": {
+  "title": "Bark Platanus",
+  "source": "https://polyhaven.com/a/bark_platanus",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_platanus/bark_platanus_diff_1k.jpg",
+  "author": "Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/sky/DaySkyHDRI019A.jpg": {
+  "title": "DaySkyHDRI019A",
+  "source": "https://ambientcg.com/view?id=DaySkyHDRI019A",
+  "file": "https://ambientcg.com/get?file=DaySkyHDRI019A_1K.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/sky/DaySkyHDRI072A.jpg": {
+  "title": "DaySkyHDRI072A",
+  "source": "https://ambientcg.com/view?id=DaySkyHDRI072A",
+  "file": "https://ambientcg.com/get?file=DaySkyHDRI072A_1K.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/sky/EveningSkyHDRI049A.jpg": {
+  "title": "EveningSkyHDRI049A",
+  "source": "https://ambientcg.com/view?id=EveningSkyHDRI049A",
+  "file": "https://ambientcg.com/get?file=EveningSkyHDRI049A_1K.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-000.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-000.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-001.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-001.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-002.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-002.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-003.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-003.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-004.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-004.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-005.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-005.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-006.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-006.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-007.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-007.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-008.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-008.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-009.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-009.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-010.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-010.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-011.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-011.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-012.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-012.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-013.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-013.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-014.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-014.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-015.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-015.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-016.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-016.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-017.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-017.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-018.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-018.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/crosshair-019.png": {
+  "title": "crosshair-pack / PNG/Outline/crosshair-019.png",
+  "source": "https://kenney.nl/assets/crosshair-pack",
+  "file": "https://kenney.nl/assets/crosshair-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/green_button_rectangle_depth_border.png": {
+  "title": "ui-pack / PNG/Green/Default/button_rectangle_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/green_button_square_depth_border.png": {
+  "title": "ui-pack / PNG/Green/Default/button_square_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/green_slide_horizontal_color.png": {
+  "title": "ui-pack / PNG/Green/Default/slide_horizontal_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/green_slide_vertical_color.png": {
+  "title": "ui-pack / PNG/Green/Default/slide_vertical_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/green_slide_vertical_color_section.png": {
+  "title": "ui-pack / PNG/Green/Default/slide_vertical_color_section.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/grey_button_rectangle_depth_border.png": {
+  "title": "ui-pack / PNG/Grey/Default/button_rectangle_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/grey_button_square_depth_border.png": {
+  "title": "ui-pack / PNG/Grey/Default/button_square_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/grey_slide_horizontal_color.png": {
+  "title": "ui-pack / PNG/Grey/Default/slide_horizontal_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/grey_slide_vertical_color.png": {
+  "title": "ui-pack / PNG/Grey/Default/slide_vertical_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/grey_slide_vertical_color_section.png": {
+  "title": "ui-pack / PNG/Grey/Default/slide_vertical_color_section.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/red_button_rectangle_depth_border.png": {
+  "title": "ui-pack / PNG/Red/Default/button_rectangle_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/red_button_square_depth_border.png": {
+  "title": "ui-pack / PNG/Red/Default/button_square_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/red_slide_horizontal_color.png": {
+  "title": "ui-pack / PNG/Red/Default/slide_horizontal_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/red_slide_vertical_color.png": {
+  "title": "ui-pack / PNG/Red/Default/slide_vertical_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/red_slide_vertical_color_section.png": {
+  "title": "ui-pack / PNG/Red/Default/slide_vertical_color_section.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/yellow_button_rectangle_depth_border.png": {
+  "title": "ui-pack / PNG/Yellow/Default/button_rectangle_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/yellow_button_square_depth_border.png": {
+  "title": "ui-pack / PNG/Yellow/Default/button_square_depth_border.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/yellow_slide_horizontal_color.png": {
+  "title": "ui-pack / PNG/Yellow/Default/slide_horizontal_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/yellow_slide_vertical_color.png": {
+  "title": "ui-pack / PNG/Yellow/Default/slide_vertical_color.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/ui/yellow_slide_vertical_color_section.png": {
+  "title": "ui-pack / PNG/Yellow/Default/slide_vertical_color_section.png",
+  "source": "https://kenney.nl/assets/ui-pack",
+  "file": "https://kenney.nl/assets/ui-pack",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0"
+ },
+ "assets/sprites/horse_walk0.png": {
+  "title": "PLACEHOLDER horse_walk0.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/brown_mud.jpg"
+ },
+ "assets/sprites/horse_walk1.png": {
+  "title": "PLACEHOLDER horse_walk1.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/brown_mud.jpg"
+ },
+ "assets/sprites/horse_attack.png": {
+  "title": "PLACEHOLDER horse_attack.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/brown_mud.jpg"
+ },
+ "assets/sprites/horse_pain.png": {
+  "title": "PLACEHOLDER horse_pain.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/brown_mud.jpg"
+ },
+ "assets/sprites/horse_dead.png": {
+  "title": "PLACEHOLDER horse_dead.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/brown_mud.jpg"
+ },
+ "assets/sprites/firehorse_walk0.png": {
+  "title": "PLACEHOLDER firehorse_walk0.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/burned_ground_01.jpg"
+ },
+ "assets/sprites/firehorse_walk1.png": {
+  "title": "PLACEHOLDER firehorse_walk1.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/burned_ground_01.jpg"
+ },
+ "assets/sprites/firehorse_attack.png": {
+  "title": "PLACEHOLDER firehorse_attack.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/burned_ground_01.jpg"
+ },
+ "assets/sprites/firehorse_pain.png": {
+  "title": "PLACEHOLDER firehorse_pain.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/burned_ground_01.jpg"
+ },
+ "assets/sprites/firehorse_dead.png": {
+  "title": "PLACEHOLDER firehorse_dead.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from ground/burned_ground_01.jpg"
+ },
+ "assets/sprites/shotgun0.png": {
+  "title": "PLACEHOLDER shotgun0.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from bark/bark_brown_02.jpg"
+ },
+ "assets/sprites/shotgun1.png": {
+  "title": "PLACEHOLDER shotgun1.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from bark/bark_brown_02.jpg"
+ },
+ "assets/sprites/health.png": {
+  "title": "PLACEHOLDER health.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "drawn from scratch"
+ },
+ "assets/sprites/ammo.png": {
+  "title": "PLACEHOLDER ammo.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "drawn from scratch"
+ },
+ "assets/sprites/fireball.png": {
+  "title": "PLACEHOLDER fireball.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "drawn from scratch"
+ },
+ "assets/sprites/exit_wall.png": {
+  "title": "PLACEHOLDER exit_wall.png",
+  "author": "generated by tools/make_placeholders.py",
+  "licence": "CC0 1.0",
+  "source": "made from bark/bark_willow.jpg"
+ }
+}
