@@ -170,11 +170,11 @@ function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
   const hp = next ? Math.max(P.hp, 75) : 100, ammo = next ? Math.max(P.ammo, 20) : 20, bullets = next ? Math.max(P.bullets, 50) : 50;
   map = LEVELS[levelNo].map.map(r => r.split(''));
-  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 && !(next && levelNo === 2) ? 'shotgun' : 'pistol', totem: !!next && P.totem, safe: 0, bottles: next ? P.bottles || 0 : 0, throwCd: 0, flashBoom: 0 }; // totem: a held Seat Ibiza, kept between levels
+  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 ? 'shotgun' : 'pistol', hasShotgun: levelNo >= 2, totem: !!next && P.totem, safe: 0, bottles: next ? P.bottles || 0 : 0, throwCd: 0, flashBoom: 0 }; // totem: a held Seat Ibiza, kept between levels
   things = []; bossSpawn = null; tokenAt = -99;
-  gunAt = next && levelNo === 2 ? clock() : -99; if (gunAt > 0) [0, 0.5, 1, 1.5, 3.2].forEach((s, i) => setTimeout(() => sfx('pickup'), s * 1000 + i * 40));
+  gunAt = -99;                                       // CLAVS shotgun comes in CLAV's cutscene (clav.js) at the end of the level 2 boss fight
   P.gateOpen = !map.some(r => r.includes('G'));
-  say(LEVELS[levelNo].name + (levelNo === 2 ? ' - SHOTGUN UNLOCKED (1/2 SWAPS)' : ''), 3);
+  say(LEVELS[levelNo].name + (levelNo === 2 ? ' - 1/2 SWAP GUNS' : ''), 3);
   map.forEach((row, y) => row.forEach((c, x) => {
     const at = { x: x + 0.5, y: y + 0.5 };
     if (c === 'P') Object.assign(P, at);
@@ -282,7 +282,7 @@ function hurtHorse(t, n) {
     say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
   } else if (t.hp <= 0) {
     t.state = 'dead'; sfx('die'); if (t.kind !== 'boss') dropLoot(t);
-    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOORS ARE OPEN', 3); } }
+    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOORS ARE OPEN', 3); if (levelNo === 1 && !P.hasShotgun) setTimeout(() => { if (mode === 'play' || mode === 'paused') Clav.start(); }, 1800); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
     t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
@@ -576,6 +576,9 @@ function text(s, x, y, size, color, align = 'center', font = 'Impact, "Arial Bla
 }
 
 function drawSky(h) {
+  if (P.heaven) {                                    // after CLAV: a clear blue sky for the rest of the level
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2f7fe0'); g.addColorStop(1, '#bfe4ff'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); return;
+  }
   const sky = LEVELS[levelNo].emptySky ? IMG.skyEmpty : IMG.sky, fov = 2 * Math.atan(PLANE), sw = sky.width * fov / (2 * Math.PI);
   let sx = ((Math.atan2(P.dy, P.dx) - fov / 2) / (2 * Math.PI) * sky.width) % sky.width; if (sx < 0) sx += sky.width;
   const top = sky.height * 0.2, sh = sky.height * 0.5 - top, first = Math.min(sw, sky.width - sx);
@@ -709,6 +712,7 @@ function frame(now) {
 function song() { // the track for what's happening now; undefined leaves the intro's track playing on the title screen
   if (mode === 'title') return undefined;
   if (mode === 'map') return 'map';
+  if (mode === 'clav') return 'heaven';
   if (mode === 'win') return 'intro';
   if (mode === 'dead') return null;
   const boss = P.gateOpen && !P.bossDead && things.some(t => t.kind === 'boss' && !t.minion && t.state !== 'dead');
@@ -732,7 +736,7 @@ addEventListener('mouseup', () => { keys.mouse = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());                     // right-click is the bottle throw, not a menu
 addEventListener('mousemove', e => { if (document.pointerLockElement === cv) mouseDX += e.movementX; });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play') { mode = 'paused'; keys.mouse = false; } });
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && levelNo >= 2 && gunAt < 0) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && P.hasShotgun && gunAt < 0) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 

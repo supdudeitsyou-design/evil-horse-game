@@ -29,6 +29,7 @@ Then open http://localhost:5201.
 ## Files
 
 - `intro.js`: the opening cutscene on boot (Morty's voice line with subtitles, then the title drops in with a thud and smoke; click or any key skips). `assets/audio/intro.mp3` is the raw recording; the part played and the subtitle timings are the constants at the top of `intro.js`
+- `clav.js`: CLAV's cutscene after the level 2 boss: the sky turns blue, CLAV (`assets/sprites/clav.png`) comes down and talks Animal Crossing style (click for the next line), then CLAVS shotgun spins in a glow under the gold title (`assets/ui/clavs_shotgun.png`, his name in the dialogue is `assets/ui/clav_name.png`). The shotgun unlocks here
 - `music.js`: all the music, original tracks synthesised in code (intro, one per level, the boss fights, the between-levels map), written as note patterns at the top of the file
 - `game.js`: the raycaster, horses, shooting
 - `ui.js`: the screen frame around the 3D view, drawn at full display resolution so it is never pixelated (bark and twigs, bars, gold silhouette frame, weapon slots)

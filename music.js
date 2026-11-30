@@ -4,6 +4,7 @@
 //   farm / forest / city   one calmer track per level, half-time and spacious so the gunfire sits on top
 //   boss0 / boss1 / boss2  the boss fight: fast, double kick, screaming lead; each level's boss is higher and faster
 //   map     the between-levels map: slow, creepy music-box picking over a drone
+//   heaven  CLAV's cutscene: choir, bells and harp in D major
 // intro.js drives the intro with Music.start(buildAt, dropAt) and Music.dropNow(). N mutes the music.
 const Music = (() => {
   const D2 = 73.42;                               // the low D everything is tuned to
@@ -32,6 +33,11 @@ const Music = (() => {
       gtr: ['000.000.00.0.1-.', '000.000.00.0.6-5', '0.00.00.0.00c-b-', '000.000.6-5-3-1-'],
       lead: ['................', '................', 'c---------------', 'b-------6-------'],
       kick: ['..x...x...x...x.'], snare: ['....x.......x...'], hat: ['x.x.x.x.x.x.x.x.'] },
+    // CLAV's cutscene: a choir swelling through D - A - Bm - G, bells ringing out the chords, a soft harp underneath
+    heaven: { bpm: 66, vol: 0.7, minor: [9],
+      choir: ['0---------------', '7---------------', '9---------------', '5---------------'],
+      bell: ['c.......g...j...', 'b.......e...j...', 'c.......g...e...', 'c...9.......e...'],
+      arp: ['0.4.7.c.7.4.7.c.', '7.b.e.j.e.b.e.j.', '9.c.g.l.g.c.g.l.', '5.9.c.h.c.9.c.h.'] },
     map: { bpm: 76, vol: 0.5,
       pad: ['0---------------', '5---------------', '3---------------', '1-------0-------'],
       arp: ['0...7...c...7...', '5...c...h...c...', '3...a...f...a...', '1...8...d...7...'],
@@ -125,6 +131,24 @@ const Music = (() => {
     lp.connect(g); g.connect(dest);
   }
 
+  function choir(t, root, len, minor, dest) {       // "aah" voices: a triad of soft detuned saws through a vowel-ish filter, with vibrato
+    const g = ac.createGain(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter();
+    f1.type = 'bandpass'; f1.frequency.value = 800; f1.Q.value = 1.2; f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 1.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + Math.min(0.8, len / 3)); g.gain.setValueAtTime(0.32, t + len * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + len + 0.3);
+    const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 5; vg.gain.value = 6; vib.connect(vg); vib.start(t); vib.stop(t + len + 0.4);
+    for (const s of [0, minor ? 3 : 4, 7, 12]) for (const det of [-7, 7]) {
+      const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(root + s, D2 * 4); o.detune.value = det; vg.connect(o.detune);
+      o.connect(f1); o.connect(f2); o.start(t); o.stop(t + len + 0.4);
+    }
+    f1.connect(g); f2.connect(g); g.connect(dest);
+  }
+  function bell(t, semis, dest) {                   // a church-ish bell: a pure tone with a metallic overtone, ringing out
+    for (const [mult, vol, len] of [[1, 0.14, 2.6], [2.76, 0.05, 1.2], [5.4, 0.02, 0.6]]) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = hz(semis, D2 * 4) * mult;
+      env(g, t, vol, 0.004, len); o.connect(g); g.connect(dest); o.start(t); o.stop(t + len + 0.05);
+    }
+  }
+
   const bar = (part, n) => part ? part[n % part.length] : null;
   function held(s, i) { let n = 1; while (i + n < 16 && s[i + n] === '-') n++; return n; }
   const note = c => c !== '.' && c !== '-' && c !== undefined;
@@ -137,6 +161,9 @@ const Music = (() => {
     if (pd && note(pd[i])) pad(t, parseInt(pd[i], 36) + k, step * held(pd, i), bus.out);
     if (ar && note(ar[i])) pluck(t, parseInt(ar[i], 36) + k, bus.out);
     if (ld && note(ld[i])) lead(t, parseInt(ld[i], 36) + k, step * held(ld, i), bus.out);
+    const ch = bar(s.choir, b), bl = bar(s.bell, b);
+    if (ch && note(ch[i])) { const r = parseInt(ch[i], 36); choir(t, r + k, step * held(ch, i), (s.minor || []).includes(r), bus.out); }
+    if (bl && note(bl[i])) bell(t, parseInt(bl[i], 36) + k, bus.out);
     const kk = hit(bar(s.kick, b)?.[i]), sn = hit(bar(s.snare, b)?.[i]), hh = hit(bar(s.hat, b)?.[i]);
     if (kk) kick(t, 0.9 * kk, bus.out);
     if (sn) snare(t, sn, bus.out);

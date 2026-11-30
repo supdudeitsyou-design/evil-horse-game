@@ -37,6 +37,25 @@
                  border: 2px solid #a33; border-radius: 4px; opacity: 0.75; }
   #intro .skip.on { display: block; }
   #intro .skip:hover { opacity: 1; background: #7a1010; }
+  /* CLAV's cutscene (clav.js): an Animal Crossing style speech box with his gold name tag */
+  #clav { position: absolute; inset: 0; z-index: 10; display: none; cursor: pointer; --u: calc(min(100vw, 160vh) / 100);
+          font-family: "Comic Sans MS", "Comic Sans", cursive; }
+  #clav canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #clav .box { position: absolute; left: 12%; right: 12%; bottom: 5%; min-height: 19%; padding: 2.4% 3.5% 2%; box-sizing: border-box;
+               background: #fff7df; border: calc(var(--u) * 0.45) solid #e8c66a; border-radius: calc(var(--u) * 4);
+               box-shadow: 0 calc(var(--u) * 0.6) 0 #b8923c, 0 0 calc(var(--u) * 3) rgba(255,240,180,0.8);
+               color: #6b4a2a; font-size: calc(var(--u) * 2.7); line-height: 1.45; opacity: 0; transform: scale(0.85) translateY(10%);
+               transition: opacity 0.2s, transform 0.25s cubic-bezier(.3,1.6,.5,1); }
+  #clav .box.on { opacity: 1; transform: none; }
+  #clav .tag { position: absolute !important; left: 4%; top: calc(var(--u) * -3.4); height: calc(var(--u) * 5.2); width: auto;
+               transform: rotate(-5deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
+  #clav .nm { position: static !important; height: 1.35em; vertical-align: -0.3em; margin: 0 0.08em; }
+  #clav .more { position: absolute; right: 3.5%; bottom: 6%; color: #e0a020; font-size: calc(var(--u) * 2); }
+  #clav .title { left: 8%; top: 4%; width: 84%; opacity: 0; transition: opacity 0.8s; filter: drop-shadow(0 0 calc(var(--u) * 1.2) rgba(255,220,120,0.9)); }
+  #clav .title.on { opacity: 1; }
+  #clav .take { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; color: #ffe9a0; font-size: calc(var(--u) * 2.4);
+                text-shadow: 2px 2px 0 #000; opacity: 0; }
+  #clav .take.on { opacity: 1; animation: intropulse 1.2s ease-in-out infinite; }
   #intro .clock { position: absolute; left: 1%; top: 1%; color: #0f0; font: calc(var(--u) * 1.6) monospace; }
 </style>
 </head>
@@ -54,5 +73,6 @@
 <script src="music.js"></script>
 <script src="game.js"></script>
 <script src="intro.js"></script>
+<script src="clav.js"></script>
 </body>
 </html>
