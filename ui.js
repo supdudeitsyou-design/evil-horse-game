@@ -99,6 +99,11 @@ function buildOverlay() { // drawn on top of the 3D view: red vignette round its
 
 function buildUI() { buildSilhouettes(); buildFrame(); buildOverlay(); uiBuilt = true; }
 
+function crosshair(g) { // big solid red cross; it kicks a little bigger when you fire
+  const cx = VX + W / 2, cy = VY + VH / 2, s = 42 * (P.flash > 0 ? 1.18 : 1);
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.9)'; g.shadowBlur = 2 * UIS; g.drawImage(IMG.xhair, cx - s / 2, cy - s / 2, s, s); g.restore();
+}
+
 function drawScreen(now) {
   const g = screenCtx;
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(FRAME, 0, 0);       // crisp pre-drawn frame, 1:1 pixels
@@ -106,6 +111,7 @@ function drawScreen(now) {
   g.imageSmoothingEnabled = false; g.drawImage(view, VX, VY, W, VH); // only the 3D view is chunky
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(OVERLAY, 0, 0); g.setTransform(UIS, 0, 0, UIS, 0, 0);
+  if (mode !== 'title') crosshair(g);
   if (P.hp < 40) {                                                  // low health: the edges throb
     const a = (0.3 + 0.3 * Math.abs(Math.sin(now * 4.5))) * (1 - P.hp / 40);
     const v = g.createRadialGradient(VX + W / 2, VY + VH / 2, 30, VX + W / 2, VY + VH / 2, 150); v.addColorStop(0, 'rgba(160,0,0,0)'); v.addColorStop(1, `rgba(160,0,0,${a * 1.6})`);

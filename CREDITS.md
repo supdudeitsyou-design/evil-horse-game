@@ -72,6 +72,7 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/ui/oil.png` | 5W-30 oil can, crisp UI icon | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
 | `assets/ui/silhouette.png` | Head silhouette (Shift+A in the gold frame) | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
 | `assets/ui/title.gif` | Animated flaming 'evil horse game' title | supplied by the user | NOT CC0 - user-supplied; the bottle is a commercial brand (joke use), confirm before any wider release | supplied by the user in chat |
+| `assets/ui/xhair.png` | Crosshair Pack / Glow (2x) / crosshair-020.png, recoloured red | Kenney (kenney.nl) | CC0 1.0 | https://kenney.nl/assets/crosshair-pack |
 | `tools/models/cube-pets/animal-deer.glb` | Cube Pets 2.0 - animal-deer.glb (+ Textures/colormap.png) | Kenney (kenney.nl) | CC0 1.0 | https://kenney.nl/assets/cube-pets |
 | `tools/models/fireball-bottle.webp` | Fireball whisky bottle photo (cut-out) | supplied by the user | NOT CC0 - user-supplied; the bottle is a commercial brand (joke use), confirm before any wider release | supplied by the user in chat |
 | `tools/models/frame-gold.jpg` | Ornate gold picture frame photo | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |

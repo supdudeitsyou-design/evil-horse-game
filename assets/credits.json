@@ -494,5 +494,11 @@
   "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_diff_1k.jpg",
   "author": "Rob Tuytel",
   "licence": "CC0 1.0"
+ },
+ "assets/ui/xhair.png": {
+  "title": "Crosshair Pack / Glow (2x) / crosshair-020.png, recoloured red",
+  "author": "Kenney (kenney.nl)",
+  "licence": "CC0 1.0",
+  "source": "https://kenney.nl/assets/crosshair-pack"
  }
 }

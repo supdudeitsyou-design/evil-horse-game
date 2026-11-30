@@ -20,7 +20,7 @@ const SRC = {
   floor: ['assets/textures/ground/burned_ground_01.jpg', 64, 64],
   sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
   bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
-  crosshair: ['assets/textures/ui/crosshair-007.png', 14, 14],
+  xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
   health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
@@ -291,7 +291,7 @@ function render(now) {
     }
   }
 
-  // gun + crosshair
+  // gun (the crosshair is drawn by ui.js, over the view)
   const moving = keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown;
   const bx = moving ? Math.sin(P.bob) * 6 : 0, by = moving ? Math.abs(Math.cos(P.bob)) * 5 : 0, recoil = P.flash > 0 ? 6 : 0;
   if (P.flash > 0 && !flashOn) shotAt = now; flashOn = P.flash > 0;
@@ -301,7 +301,6 @@ function render(now) {
     : since > 0.3 && since < 0.62 ? ga.reload.frames[0] : ga.idle.frames[0]; // pump during the shot cooldown
   const gw = 256, gh = gw * gun.frameHeight / gun.frameWidth;
   ctx.drawImage(IMG.sheet_shotgun, gf * gun.frameWidth, 0, gun.frameWidth, gun.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by + recoil, gw, gh);
-  ctx.drawImage(IMG.crosshair, W / 2 - 7, HALF - 7);
 
   if (P.hurt > 0) { ctx.fillStyle = `rgba(255,0,0,${P.hurt * 0.6})`; ctx.fillRect(0, 0, W, VH); }
   if (P.glow > 0) { ctx.fillStyle = `rgba(255,255,0,${P.glow * 0.5})`; ctx.fillRect(0, 0, W, VH); }
