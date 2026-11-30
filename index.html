@@ -13,6 +13,25 @@
   #logo { left: 0.4%; top: 2%; width: 16%; height: 24%; }          /* stretched tall into the left panel, on purpose */
   #bigtitle { left: 29%; top: 7%; width: 51%; display: none; }
   #evilword { display: none; }
+  /* the opening cutscene (intro.js) */
+  #intro { position: absolute; inset: 0; z-index: 10; background: #000; overflow: hidden; cursor: pointer;
+           font-family: "Comic Sans MS", "Comic Sans", cursive; --u: calc(min(100vw, 160vh) / 100); }
+  #intro .sky { position: absolute; inset: -6%; background: url(assets/textures/sky/evil_sky.png) center / cover;
+                filter: brightness(0.5) saturate(1.2); opacity: 0; transition: opacity 2.5s; animation: introzoom 24s linear forwards; }
+  #intro .sky.on { opacity: 1; }
+  @keyframes introzoom { from { transform: scale(1); } to { transform: scale(1.18); } }
+  #intro .smoke { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #intro .drop { left: 29%; top: 7%; width: 51%; visibility: hidden; transform-origin: 50% 90%; } /* same spot as #bigtitle */
+  #intro .sub { position: absolute; left: 6%; right: 6%; bottom: 13%; text-align: center; color: #ffe7a0; font-size: calc(var(--u) * 3.4);
+                line-height: 1.5; text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000;
+                opacity: 0; transition: opacity 0.3s; }
+  #intro .sub.on { opacity: 1; }
+  #intro .sub.big { color: #f22; font-size: calc(var(--u) * 6.5); font-weight: bold; letter-spacing: 0.06em; animation: introshake 0.09s infinite; }
+  #intro .sub img.evil { position: static; height: 1.7em; vertical-align: middle; margin: -0.5em 0.05em; }
+  @keyframes introshake { 0% { transform: translate(1px, -1px); } 50% { transform: translate(-1px, 1px); } 100% { transform: translate(1px, 1px); } }
+  #intro .prompt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f22;
+                   font-size: calc(var(--u) * 4); text-shadow: 2px 2px 0 #000; animation: intropulse 1.2s ease-in-out infinite; }
+  @keyframes intropulse { 50% { opacity: 0.35; } }
 </style>
 </head>
 <body>
@@ -27,5 +46,6 @@
 <script src="assets/sprites/sprites.js"></script>
 <script src="ui.js"></script>
 <script src="game.js"></script>
+<script src="intro.js"></script>
 </body>
 </html>

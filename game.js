@@ -648,7 +648,7 @@ function frame(now) {
   if (mode === 'play' && clock() - tokenAt > TOKEN_SECS && !gunning) update(dt); // the Evil Token animation freezes everything
   if (mode === 'title') { ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH); ctx = screenCtx; drawScreen(now / 1000); }
   else render(now / 1000);
-  bigtitle.style.display = mode === 'title' ? 'block' : 'none';
+  bigtitle.style.display = mode === 'title' && !window.introOn ? 'block' : 'none'; // intro.js drops its own copy in first
   if (mode === 'title') overlay('EVIL HORSE GAME', ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START'], '#f22', true);
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
