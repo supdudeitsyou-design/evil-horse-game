@@ -22,6 +22,7 @@ const SRC = {
   sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
   bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
   xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
+  tree1: ['assets/sprites/tree1.png'], tree2: ['assets/sprites/tree2.png'], tree3: ['assets/sprites/tree3.png'], tree4: ['assets/sprites/tree4.png'],
   boss: ['assets/sprites/boss.png'], bossFace: ['assets/sprites/boss_face.png'], token: ['assets/ui/token.png'], skyEmpty: ['assets/textures/sky/evil_sky_empty.png', 1024, 512], // the huge horse and the Evil Token (crisp, ui.js)
   ibiza: ['assets/sprites/ibiza.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
@@ -106,19 +107,22 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 1, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });   // shotgun shells
+    else if (c === 'Y') things.push({ x: at.x + (Math.random() - 0.5) * 0.4, y: at.y + (Math.random() - 0.5) * 0.4, kind: 'tree', sprite: 'tree' + (1 + Math.floor(Math.random() * 4)), size: 2.4 + Math.random() * 1.4 });  // a tree sprite
     else if (c === 'b') things.push({ ...at, kind: 'bullets', size: 0.3 });  // pistol bullets: much more common
     else if (c === 'I') things.push({ ...at, kind: 'ibiza', size: 0.6 });  // the Seat Ibiza: a totem of undying
     else return;
     row[x] = '.';
   }));
   for (const t of things) if (isHorse(t)) Object.assign(t, { state: 'idle', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
-  P.total = things.filter(isHorse).length;
+  P.total = things.filter(isHorse).length; trees = things.filter(t => t.kind === 'tree');
 }
 
 const blockedBy = (x, y) => { const c = map[Math.floor(y)]?.[Math.floor(x)]; return c === undefined ? '#' : (c in SOLID ? c : null); };
-function move(e, mx, my, r) { // slide along walls; returns the wall char it bumped, if any
-  const bx = mx && blockedBy(e.x + mx + Math.sign(mx) * r, e.y); if (!bx) e.x += mx;
-  const by = my && blockedBy(e.x, e.y + my + Math.sign(my) * r); if (!by) e.y += my;
+let trees = [];                                      // the forest's tree sprites: scenery that blocks walking
+const hitTree = (x, y, r) => trees.some(t => (x - t.x) ** 2 + (y - t.y) ** 2 < (r + 0.38) ** 2);
+function move(e, mx, my, r) { // slide along walls and trees; returns the wall char it bumped, if any
+  const bx = mx && (blockedBy(e.x + mx + Math.sign(mx) * r, e.y) || hitTree(e.x + mx, e.y, r)); if (!bx) e.x += mx;
+  const by = my && (blockedBy(e.x, e.y + my + Math.sign(my) * r) || hitTree(e.x, e.y + my, r)); if (!by) e.y += my;
   return bx || by;
 }
 function castRay(ox, oy, rx, ry) { // DDA; dist is along the ray in units of its length
@@ -338,7 +342,7 @@ function update(dt) {
   P.safe -= dt; P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
-    if (t.gone) continue;
+    if (t.gone || t.kind === 'tree') continue;
     const ex = P.x - t.x, ey = P.y - t.y, d = Math.hypot(ex, ey);
     if (t.kind === 'fireball') {
       if (move(t, t.vx * dt, t.vy * dt, 0.05)) t.gone = true;
@@ -445,11 +449,13 @@ function render(now) {
     const cam = 2 * x / W - 1, rx = P.dx + P.px * cam, ry = P.dy + P.py * cam;
     const hit = castRay(P.x, P.y, rx, ry), tex = IMG[LEVELS[levelNo].walls?.[hit.cell] || SOLID[hit.cell]];
     zbuf[x] = hit.dist;
-    const lh = VH / hit.dist, top = HALF - lh / 2;
+    const lh = VH / hit.dist, mul = LEVELS[levelNo].heights?.[hit.cell] ?? 1, top = HALF + lh / 2 - lh * mul;   // walls stand on the floor line and can be taller (skyscrapers) or shorter (fences) than 1
     let tx = Math.floor(hit.wallX * tex.width);
     if ((hit.side === 0 && rx > 0) || (hit.side === 1 && ry < 0)) tx = tex.width - tx - 1;
-    ctx.drawImage(tex, tx, 0, 1, tex.height, x, top, 1, lh);
-    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, hit.dist / 14 + hit.side * 0.15)})`; // lighter fog so the textures read ctx.fillRect(x, top, 1, lh);
+    for (let left = mul, yb = HALF + lh / 2; left > 0.001; left -= 1) {                    // a tall wall repeats its texture upwards, a short one shows the bottom of it
+      const part = Math.min(1, left); ctx.drawImage(tex, tx, tex.height * (1 - part), 1, tex.height * part, x, yb - lh * part, 1, lh * part); yb -= lh * part;
+    }
+    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, hit.dist / 14 + hit.side * 0.15)})`; ctx.fillRect(x, top, 1, lh * mul);   // lighter fog so the textures read
   }
 
   // sprites, far to near, clipped per column against the wall depth

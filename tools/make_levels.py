@@ -5,7 +5,7 @@ import json, os, random
 from collections import deque
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-SOLID = set("#%&XBHGSWTE")
+SOLID = set("#%&XBHGSWTEY")   # Y: a tree sprite (drawn by the engine, blocks walking)
 T = lambda kind, name: f"assets/textures/{kind}/{name}.jpg"
 
 
@@ -107,6 +107,7 @@ def farm():
     m.set(3, 42, "P")
     m.place(rnd, [("h", 30), ("f", 14)], 10, 3); m.place(rnd, [("b", 40), ("+", 10), ("I", 1)], 3, 2)
     return {"name": "THE EVIL HORSE FARM", "floor": T("farm", "sparse_grass"),
+            "heights": {"#": 2.4, "X": 2.4, "H": 1.6, "B": 2, "G": 2, "T": 3.2, "W": 1.3, "S": 0.6, "%": 0.7, "&": 0.9, "E": 0.8},
             "walls": {"#": "assets/textures/bark/bark_brown_02.jpg", "%": T("farm", "weathered_planks"), "&": T("farm", "reed_roof_04"),
                       "B": T("farm", "rusty_corrugated_iron"), "H": T("farm", "whitewashed_brick"), "S": T("farm", "stacked_stone_wall"),
                       "W": "assets/textures/barn/old_planks_02.jpg", "T": T("farm", "red_plaster_weathered"), "E": T("farm", "forest_leaves_02")},
@@ -129,13 +130,13 @@ def forest():
         for (i, j) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]:
             if (i, j) not in m.keep and m.g[j][i] == ".": m.set(i, j, "%")
     m.scatter(rnd, "T", 0.012, blob=1)                                                  # thickets
-    m.scatter(rnd, "&", 0.10)                                                           # mossy trunks
-    m.scatter(rnd, "#", 0.05)                                                           # pines
+    m.scatter(rnd, "Y", 0.15)                                                           # trees: 2D sprites that face you, standing still
     for y in range(48, 51):
         for x in range(1, 59): m.set(x, y, "#")                                         # deep woods behind the circle
     m.seal_pockets("#")
     m.place(rnd, [("h", 16), ("f", 10), ("m", 8)], 10, 3); m.place(rnd, [("b", 36), ("+", 9), ("I", 1)], 3, 2)
     return {"name": "THE DARK FOREST", "floor": T("forest", "forest_floor"),
+            "heights": {"#": 2.6, "X": 2.6, "H": 2.2, "G": 2.2, "B": 1.5, "T": 1, "%": 0.8, "&": 2},
             "walls": {"#": T("forest", "pine_bark"), "&": T("forest", "moss_wood"), "T": T("forest", "forest_leaves_03"), "%": T("forest", "mossy_rock"),
                       "B": T("forest", "wood_trunk_wall"), "H": T("forest", "mossy_stone_wall")},
             "map": m.rows()}
@@ -167,6 +168,7 @@ def city():
     m.set(57, 59, "X"); m.set(2, 89, "P")
     m.place(rnd, [("h", 22), ("f", 14), ("m", 14), ("g", 10)], 10, 3); m.place(rnd, [("a", 16), ("b", 32), ("+", 15), ("I", 1)], 3, 2)
     return {"name": "THE CITY", "emptySky": True, "floor": T("city", "road_damaged"),
+            "heights": {"#": 3, "X": 3, "H": 3, "G": 3, "B": 4, "W": 7, "S": 3, "T": 5, "%": 3, "&": 1.2},   # skyscrapers: a wall of 7 is seven floors
             "walls": {"#": T("city", "concrete_wall_008"), "B": T("city", "red_brick_03"), "H": T("city", "factory_brick"), "W": T("city", "rectangular_facade_tiles"),
                       "T": T("city", "concrete_tile_facade"), "%": T("city", "rusty_metal_shutter"), "&": T("city", "container_side"), "S": T("city", "yellow_bricks")},
             "map": m.rows()}
@@ -175,7 +177,7 @@ def city():
 HEAD = """// Three levels: a farm, a forest and a city. Built by tools/make_levels.py (re-running it overwrites this file).
 // Kill every horse to get the Evil Token; use it on the boss gate to wake him in his own arena; kill him to unlock the exit.
 // Solid: # outer wall  % & B H S W T E walls (each level's `walls` gives their textures)   G boss gate   X exit (locked until the boss is dead)
-// Z boss spawn   P player start   h horse   f fire horse   m blue mini horse   g green horse   + oil can (health)   a shotgun shells   b pistol bullets   I Seat Ibiza (totem)
+// Y tree sprite (forest)   Z boss spawn   P player start   h horse   f fire horse   m blue mini horse   g green horse   + oil can (health)   a shotgun shells   b pistol bullets   I Seat Ibiza (totem)
 """
 
 if __name__ == "__main__":

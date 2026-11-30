@@ -758,5 +758,53 @@
   "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/yellow_bricks/yellow_bricks_diff_1k.jpg",
   "author": "Rob Tuytel",
   "licence": "CC0 1.0"
+ },
+ "tools/models/tree1.jpg": {
+  "title": "Tree photo 1 (cut-out)",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/sprites/tree1.png": {
+  "title": "Tree 1, the forest tree sprite",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "tools/models/tree2.jpg": {
+  "title": "Tree photo 2 (cut-out)",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/sprites/tree2.png": {
+  "title": "Tree 2, the forest tree sprite",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "tools/models/tree3.jpg": {
+  "title": "Tree photo 3 (cut-out)",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/sprites/tree3.png": {
+  "title": "Tree 3, the forest tree sprite",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "tools/models/tree4.jpg": {
+  "title": "Tree photo 4 (cut-out)",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/sprites/tree4.png": {
+  "title": "Tree 4, the forest tree sprite",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
  }
 }

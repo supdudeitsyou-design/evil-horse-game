@@ -19,6 +19,10 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/sprites/gate.png` | Boss gate: CC0 planks (Poly Haven old_planks_02) with the user-supplied token emblem | supplied by the user | NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release | supplied by the user in chat |
 | `assets/sprites/health.png` | 5W-30 oil can, the health pickup | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
 | `assets/sprites/ibiza.png` | Seat Ibiza, the Totem of Undying pickup and icon | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `assets/sprites/tree1.png` | Tree 1, the forest tree sprite | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `assets/sprites/tree2.png` | Tree 2, the forest tree sprite | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `assets/sprites/tree3.png` | Tree 3, the forest tree sprite | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `assets/sprites/tree4.png` | Tree 4, the forest tree sprite | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
 | `assets/sprites/weapons/pistol.json` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
 | `assets/sprites/weapons/pistol.png` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
 | `assets/sprites/weapons/shotgun.json` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
@@ -118,3 +122,7 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `tools/models/pirate-token.webp` | Pirate token artwork | supplied by the user | NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release | supplied by the user in chat |
 | `tools/models/silhouette.jpg` | Head silhouette photo | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
 | `tools/models/sun-face.jpg` | Face photo used as the sun and the final boss | supplied by the user (photo); sky painted by tools/make_evil_sky.py | NOT CC0 - contains a real person's face photo; get that person's OK before publishing | supplied by the user in chat |
+| `tools/models/tree1.jpg` | Tree photo 1 (cut-out) | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `tools/models/tree2.jpg` | Tree photo 2 (cut-out) | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `tools/models/tree3.jpg` | Tree photo 3 (cut-out) | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
+| `tools/models/tree4.jpg` | Tree photo 4 (cut-out) | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
