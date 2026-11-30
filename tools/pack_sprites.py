@@ -12,20 +12,20 @@ OGA_ZIP = "https://opengameart.org/sites/default/files/fps_weapon_sprites.zip"
 def pack_shotgun():
     data = urllib.request.urlopen(urllib.request.Request(OGA_ZIP, headers={"User-Agent": "asset-fetch/0.1"}), timeout=60).read()
     z = zipfile.ZipFile(io.BytesIO(data))
-    frame = lambda n: Image.open(io.BytesIO(z.read(f"FPS Weapon Sprites/frames/shotgun{n}.png"))).convert("RGBA")
-    order = [5, 4, 3, 2, 1]  # source frames: 5 = at rest, 4..2 = muzzle flash big to small, 1 = two-hand pump
-    frames = [frame(n) for n in order]
-    w, h = frames[0].size
-    sheet = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
-    for i, f in enumerate(frames): sheet.paste(f, (i * w, 0))
-    os.makedirs(os.path.join(SPRITES, "weapons"), exist_ok=True)
-    sheet.save(os.path.join(SPRITES, "weapons", "shotgun.png"))
-    meta = {"image": "shotgun.png", "frameWidth": w, "frameHeight": h,
-            "animations": {"idle": {"frames": [0], "fps": 1, "loop": True},
-                           "fire": {"frames": [1, 2, 3], "fps": 25, "loop": False},
-                           "reload": {"frames": [4], "fps": 1, "loop": False}}}
-    json.dump(meta, open(os.path.join(SPRITES, "weapons", "shotgun.json"), "w"), indent=1)
-    return {"title": "FPS Weapon Sprites (shotgun1-5.png, repacked)", "author": "Ragnar Random", "licence": "CC0 1.0", "source": OGA_PAGE}
+    # source frames -> sheet slots (idle, three muzzle-flash frames, reload/recover)
+    for gun, order in {"shotgun": [5, 4, 3, 2, 1], "pistol": [5, 2, 3, 4, 1]}.items():  # shotgun: 4..2 = flash big to small, 1 = two-hand pump
+        frames = [Image.open(io.BytesIO(z.read(f"FPS Weapon Sprites/frames/{gun}{n}.png"))).convert("RGBA") for n in order]
+        w, h = frames[0].size
+        sheet = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+        for i, f in enumerate(frames): sheet.paste(f, (i * w, 0))
+        os.makedirs(os.path.join(SPRITES, "weapons"), exist_ok=True)
+        sheet.save(os.path.join(SPRITES, "weapons", gun + ".png"))
+        meta = {"image": gun + ".png", "frameWidth": w, "frameHeight": h,
+                "animations": {"idle": {"frames": [0], "fps": 1, "loop": True},
+                               "fire": {"frames": [1, 2, 3], "fps": 25, "loop": False},
+                               "reload": {"frames": [4], "fps": 1, "loop": False}}}
+        json.dump(meta, open(os.path.join(SPRITES, "weapons", gun + ".json"), "w"), indent=1)
+    return {"title": "FPS Weapon Sprites (shotgun and pistol frames, repacked)", "author": "Ragnar Random", "licence": "CC0 1.0", "source": OGA_PAGE}
 
 def write_index():
     sheets = {}
@@ -47,8 +47,9 @@ def log_credits(weapon_credit):
     for v in ("horse", "firehorse"):
         for ext in ("png", "json"):
             log[f"assets/sprites/animals/{v}.{ext}"] = {**video, "title": f"{v} sheet cut from the trot video by tools/video_horse_sprites.py"}
-    for ext in ("png", "json"):
-        log[f"assets/sprites/weapons/shotgun.{ext}"] = weapon_credit
+    for gun in ("shotgun", "pistol"):
+        for ext in ("png", "json"):
+            log[f"assets/sprites/weapons/{gun}.{ext}"] = weapon_credit
     json.dump(log, open(log_path, "w"), indent=1)
     import importlib.util
     spec = importlib.util.spec_from_file_location("ft", os.path.join(os.path.dirname(__file__), "fetch_textures.py"))

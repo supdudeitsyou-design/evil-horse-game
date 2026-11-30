@@ -57,7 +57,7 @@ function sfx(kind, vol = 1) {
   if (FILES[kind]) {                                                                 // the real sound files; the rest are synthesised below
     const [, level, gap] = FILES[kind], now = clock(), a = SND[kind];
     if (now - (a.last || -99) < gap) return;
-    a.last = now; const c = a.cloneNode(); c.volume = Math.min(1, level * vol); c.play().catch(() => {}); return;
+    a.last = now; const c = a.cloneNode(); c.volume = Math.min(1, level * vol * (kind === 'shot' && P.weapon === 'pistol' ? 0.6 : 1)); c.playbackRate = kind === 'shot' && P.weapon === 'pistol' ? 1.5 : 1; c.play().catch(() => {}); return;
   }
   const t = AC.currentTime, g = AC.createGain(); g.connect(AC.destination);
   const env = (peak, len) => { g.gain.setValueAtTime(peak * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); };
@@ -89,16 +89,16 @@ function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
   const hp = next ? Math.max(P.hp, 60) : 100, ammo = next ? Math.max(P.ammo, 20) : 20;
   map = LEVELS[levelNo].map.map(r => r.split(''));
-  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, totem: !!next && P.totem, safe: 0 }; // totem: a held Seat Ibiza, kept between levels
+  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 ? 'shotgun' : 'pistol', totem: !!next && P.totem, safe: 0 }; // totem: a held Seat Ibiza, kept between levels
   things = []; bossSpawn = null; tokenAt = -99;
   P.gateOpen = !map.some(r => r.includes('G'));
-  say(LEVELS[levelNo].name, 3);
+  say(LEVELS[levelNo].name + (levelNo === 2 ? ' - SHOTGUN UNLOCKED (1/2 SWAPS)' : ''), 3);
   map.forEach((row, y) => row.forEach((c, x) => {
     const at = { x: x + 0.5, y: y + 0.5 };
     if (c === 'P') Object.assign(P, at);
     else if (c === 'Z') bossSpawn = at;
     else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.8 }); // size = drawn height only
-    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.8 });
+    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 2, size: 0.8 }); // two shots, like the green horse's three
     else if (c === 'g') things.push({ ...at, kind: 'greenhorse', hp: 3, size: 1.6 }); // green horse: level 3 only
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 20, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
@@ -183,7 +183,7 @@ function hurtHorse(t, n) {
 // with two boss horses. A wave fires at evenly spaced health thresholds (75/50/25%, 80/60/40/20%, ...) and drops a little ammo.
 const WAVE_TYPES = {
   horse: { kind: 'horse', n: 4, hp: 60, size: 0.8, label: 'HORSES' },
-  fire: { kind: 'firehorse', n: 3, hp: 45, size: 0.8, label: 'FIRE HORSES' },
+  fire: { kind: 'firehorse', n: 3, hp: 2, size: 0.8, label: 'FIRE HORSES' },
   mini: { kind: 'minihorse', n: 6, hp: 20, size: 0.4, label: 'MINI HORSES', meet: 0 },     // the farm boss introduces the blue horses
   green: { kind: 'greenhorse', n: 3, hp: 3, size: 1.6, label: 'GREEN HORSES', meet: 1 },  // the stable boss introduces the green ones: hp 3 = three shots
   bosses: { kind: 'boss', n: 2, hp: 500, size: 3.4, label: 'THE TWO BOSS HORSES' },
@@ -266,29 +266,31 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
   if (d > reach) move(t, dx / dd * t.speed * dt, dy / dd * t.speed * dt, 0.4);
   if (d < reach + 0.4 && t.cd <= 0) { t.cd = 1.2; damage(t.dmg); sfx('neigh', 1); }
 }
+// big: damage to the fire and green horses (they only take one hit per shot). The pistol is the starting gun: fast and accurate, one hard bullet. The shotgun unlocks at level 3: seven pellets, slow reload.
+const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.35, dmg: 55, spread2: 10, big: 1 }, shotgun: { pellets: 7, spread: 0.12, cd: 0.8, dmg: 10, spread2: 6, big: 2 } };
 function shoot() {
   if (P.cd > 0) return;
   if (P.ammo <= 0) { sfx('click'); P.cd = 0.3; return; }
-  P.ammo--; P.cd = 0.8; P.flash = 0.12; sfx('shot');
+  const gun = WEAPONS[P.weapon]; P.ammo--; P.cd = gun.cd; P.flash = 0.12; sfx('shot');
   for (const t of things) if (isHorse(t) && t.state === 'idle' && Math.hypot(t.x - P.x, t.y - P.y) < 12) t.state = 'chase';
   const a0 = Math.atan2(P.dy, P.dx), dodged = new Map(), onceHit = new Set(); // dodged: mini horse -> did it jump this shot
-  for (let i = 0; i < 7; i++) { // pellets
-    const a = a0 + (Math.random() - 0.5) * 0.12, rx = Math.cos(a), ry = Math.sin(a);
+  for (let i = 0; i < gun.pellets; i++) {
+    const a = a0 + (Math.random() - 0.5) * gun.spread, rx = Math.cos(a), ry = Math.sin(a);
     let best = null, bd = castRay(P.x, P.y, rx, ry).dist;
     for (const t of things) {
       if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead' || t.phase > 0 || t.beam > 0) continue;
       const ex = t.x - P.x, ey = t.y - P.y, along = ex * rx + ey * ry;
       if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? t.hitR || t.sz * 0.35 : t.kind === 'greenhorse' ? 0.6 : t.kind === 'minihorse' ? 0.25 : 0.35)) { best = t; bd = along; }
     }
-    if (best && best.kind === 'greenhorse') {                                      // big and tough: one hit per shot however many pellets land
-      if (!onceHit.has(best)) { onceHit.add(best); hurtHorse(best, 1); }
+    if (best && (best.kind === 'greenhorse' || best.kind === 'firehorse')) {          // big and tough: one hit per shot however many pellets land
+      if (!onceHit.has(best)) { onceHit.add(best); hurtHorse(best, gun.big); }
       continue;
     }
     if (best && best.kind === 'minihorse') {
       if (!dodged.has(best)) { const jumps = Math.random() < 0.15; dodged.set(best, jumps); if (jumps) { best.jump = 0.45; sfx('pickup'); } }
       if (dodged.get(best)) continue;                                              // it jumped: this shot does nothing to it
     }
-    if (best) hurtHorse(best, 10 + Math.random() * 6);
+    if (best) hurtHorse(best, gun.dmg + Math.random() * gun.spread2);
   }
 }
 function rotate(a) {
@@ -460,12 +462,12 @@ function render(now) {
   const moving = keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown;
   const bx = moving ? Math.sin(P.bob) * 6 : 0, by = moving ? Math.abs(Math.cos(P.bob)) * 5 : 0, recoil = P.flash > 0 ? 6 : 0;
   if (P.flash > 0 && !flashOn) shotAt = now; flashOn = P.flash > 0;
-  const gun = SPRITE_SHEETS.shotgun, ga = gun.animations, since = now - shotAt;
+  const gun = SPRITE_SHEETS[P.weapon], ga = gun.animations, since = now - shotAt;
   const fireLen = ga.fire.frames.length / ga.fire.fps;
   const gf = since < fireLen ? ga.fire.frames[Math.floor(since * ga.fire.fps)]
-    : since > 0.3 && since < 0.62 ? ga.reload.frames[0] : ga.idle.frames[0]; // pump during the shot cooldown
+    : P.weapon === 'shotgun' && since > 0.3 && since < 0.62 ? ga.reload.frames[0] : ga.idle.frames[0]; // pump during the shot cooldown
   const gw = 256, gh = gw * gun.frameHeight / gun.frameWidth;
-  ctx.drawImage(IMG.sheet_shotgun, gf * gun.frameWidth, 0, gun.frameWidth, gun.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by + recoil, gw, gh);
+  ctx.drawImage(IMG['sheet_' + P.weapon], gf * gun.frameWidth, 0, gun.frameWidth, gun.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by + recoil, gw, gh);
 
   if (P.hurt > 0) { ctx.fillStyle = `rgba(255,0,0,${P.hurt * 0.6})`; ctx.fillRect(0, 0, W, VH); }
   if (P.glow > 0) { ctx.fillStyle = `rgba(255,255,0,${P.glow * 0.5})`; ctx.fillRect(0, 0, W, VH); }
@@ -505,7 +507,7 @@ cv.addEventListener('mousedown', () => {
 addEventListener('mouseup', () => { keys.mouse = false; });
 addEventListener('mousemove', e => { if (document.pointerLockElement === cv) mouseDX += e.movementX; });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play') { mode = 'paused'; keys.mouse = false; } });
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && levelNo >= 2) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 

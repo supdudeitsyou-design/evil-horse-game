@@ -83,7 +83,7 @@ function buildFrame() {
   box(30, x => g.drawImage(SIL[0], x + 0.5, 127, 8, 6));
 
   // right-hand weapon column: dingy parchment slots like the reference
-  slot(g, 299, 14, true, (x, y) => g.drawImage(IMG.sheet_shotgun, 110, 30, 170, 150, x + 1, y + 3, 18, 16));
+  slot(g, 299, 14, true, () => {});                                                // the gun icon is drawn live (weaponIcon), since P does not exist yet
   slot(g, 299, 42, false, (x, y) => shells(g, x + 4, y + 4, 3, 3));
   slot(g, 299, 70, false, (x, y) => g.drawImage(IMG.oil, x + 3.5, y + 0.5, 13, 18.7));   // health: 5W-30 oil
   slot(g, 299, 98, false, (x, y) => g.drawImage(IMG.bottle, x + 5, y + 1, 10, 20));      // the fire horses' ammo
@@ -122,6 +122,10 @@ function bossBarAndMessages(g, now) {
     g.fillStyle = boss.phase > 0 && Math.floor(now * 12) % 2 ? '#fff' : '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
     g.fillStyle = '#000'; for (let k = 1; k <= boss.nWaves; k++) g.fillRect(x + w * (1 - k / (boss.nWaves + 1)) - 1, y, 2, 5);   // stage breaks
   }
+}
+
+function weaponIcon(g) { // the gun you hold, in the first slot of the right-hand column
+  if (P.weapon === 'pistol') g.drawImage(IMG.sheet_pistol, 170, 85, 130, 95, 300, 18, 18, 13); else g.drawImage(IMG.sheet_shotgun, 110, 30, 170, 150, 300, 17, 18, 16);
 }
 
 // Minimap (top-right of the view, M toggles). Walls are cached per map; only awake horses show, so you still have to find the sleepers.
@@ -201,7 +205,7 @@ function drawScreen(now) {
   } else {                                                         // the horse trots in place
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
-  bossBarAndMessages(g, clock()); minimap(g); tokenShow(g, clock());
+  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock());
   for (const [x, y, ph] of EYES) {                                 // eyes in the dark, pulsing and blinking
     if ((now * 0.35 + ph) % 1 > 0.93) continue;
     const a = 0.55 + 0.45 * Math.sin(now * 1.7 + ph * 2);

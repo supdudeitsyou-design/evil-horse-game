@@ -404,13 +404,13 @@
   "title": "Cube Pets 2.0 - animal-deer.glb (+ Textures/colormap.png)"
  },
  "assets/sprites/weapons/shotgun.png": {
-  "title": "FPS Weapon Sprites (shotgun1-5.png, repacked)",
+  "title": "FPS Weapon Sprites (shotgun and pistol frames, repacked)",
   "author": "Ragnar Random",
   "licence": "CC0 1.0",
   "source": "https://opengameart.org/content/fps-weapon-sprites"
  },
  "assets/sprites/weapons/shotgun.json": {
-  "title": "FPS Weapon Sprites (shotgun1-5.png, repacked)",
+  "title": "FPS Weapon Sprites (shotgun and pistol frames, repacked)",
   "author": "Ragnar Random",
   "licence": "CC0 1.0",
   "source": "https://opengameart.org/content/fps-weapon-sprites"
@@ -578,5 +578,17 @@
   "author": "supplied by the user",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/sprites/weapons/pistol.png": {
+  "title": "FPS Weapon Sprites (shotgun and pistol frames, repacked)",
+  "author": "Ragnar Random",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/fps-weapon-sprites"
+ },
+ "assets/sprites/weapons/pistol.json": {
+  "title": "FPS Weapon Sprites (shotgun and pistol frames, repacked)",
+  "author": "Ragnar Random",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/fps-weapon-sprites"
  }
 }

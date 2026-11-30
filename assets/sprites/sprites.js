@@ -100,6 +100,36 @@ var SPRITE_SHEETS = {
    }
   }
  },
+ "pistol": {
+  "image": "assets/sprites/weapons/pistol.png",
+  "frameWidth": 320,
+  "frameHeight": 180,
+  "animations": {
+   "idle": {
+    "frames": [
+     0
+    ],
+    "fps": 1,
+    "loop": true
+   },
+   "fire": {
+    "frames": [
+     1,
+     2,
+     3
+    ],
+    "fps": 25,
+    "loop": false
+   },
+   "reload": {
+    "frames": [
+     4
+    ],
+    "fps": 1,
+    "loop": false
+   }
+  }
+ },
  "shotgun": {
   "image": "assets/sprites/weapons/shotgun.png",
   "frameWidth": 320,
