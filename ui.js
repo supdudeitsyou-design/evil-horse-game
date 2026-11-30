@@ -285,12 +285,12 @@ function buildMash() {
     if (!PLACES[i]) return;
     const pic = levelPicture(l, 2), k = fits[i] * 1.5, pw = pic.width * k, ph = pic.height * k;
     g.save(); g.translate(PLACES[i].x * MASH_S, PLACES[i].y * MASH_S); g.rotate([-0.13, 0.08, -0.06][i]);
-    if (i === 0) { g.fillStyle = '#f4f4ec'; g.fillRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 30); }       // the farm: a polaroid
+    if (i === 0) { g.fillStyle = '#c4b68e'; g.fillRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 30); }       // the farm: a polaroid
     else g.fillStyle = 'rgba(0,0,0,0.6)', g.fillRect(-pw / 2 + 7, -ph / 2 + 7, pw, ph);                  // the rest: a drop shadow
     g.drawImage(pic, -pw / 2, -ph / 2, pw, ph);
-    if (i === 1) { g.setLineDash([10, 6]); g.strokeStyle = '#2266ff'; g.lineWidth = 3; g.strokeRect(-pw / 2, -ph / 2, pw, ph); g.setLineDash([]); } // the forest: dashed blue
-    if (i === 2) { g.strokeStyle = '#ff22cc'; g.lineWidth = 2; g.strokeRect(-pw / 2 - 3, -ph / 2 - 3, pw + 6, ph + 6); }                       // the city: hot pink
-    if (i === 0) { g.fillStyle = 'rgba(255,255,160,0.75)'; g.save(); g.rotate(0.5); g.fillRect(-20, -ph / 2 - 30, 60, 16); g.restore(); }    // sellotape on the polaroid
+    if (i === 1) { g.setLineDash([10, 6]); g.strokeStyle = '#7a1a0a'; g.lineWidth = 3; g.strokeRect(-pw / 2, -ph / 2, pw, ph); g.setLineDash([]); } // the forest: dashed rust
+    if (i === 2) { g.strokeStyle = '#d8ccaa'; g.lineWidth = 2; g.strokeRect(-pw / 2 - 3, -ph / 2 - 3, pw + 6, ph + 6); }                       // the city: bone
+    if (i === 0) { g.fillStyle = 'rgba(170,150,105,0.7)'; g.save(); g.rotate(0.5); g.fillRect(-20, -ph / 2 - 30, 60, 16); g.restore(); }    // sellotape on the polaroid
     g.restore();
   });
   for (let i = 0; i < 16; i++) {                  // glitch: strips of the picture shoved sideways
@@ -328,60 +328,61 @@ function drawMapScreen(g, now) { // everything on top of the mash, in as many cl
 
   // LEVEL CLEAR!! as WordArt: every letter its own font, size, colour and height, over a fake 3D extrusion
   const FONTS = ['Impact', '"Times New Roman"', '"Comic Sans MS"', 'Papyrus', '"Courier New"', 'Jokerman', '"Arial Black"', 'Chiller', '"Brush Script MT"', 'Georgia'];
-  const RAINBOW = ['#ff0000', '#ff8800', '#ffee00', '#22dd22', '#2288ff', '#aa33ff', '#ff33cc'];
+  const RAINBOW = ['#ff1a00', '#9a0000', '#ff6a00', '#c81000', '#e8d8b0', '#ff2a10', '#8a0000']; // fire, blood and bone
   let lx = 14;
   [...'LEVEL CLEAR!!'].forEach((ch, i) => {
     const font = `bold ${13 + (i * 7) % 9}px ${FONTS[i % FONTS.length]}`, y = 24 + Math.sin(i * 1.7) * 3;
     g.font = font; const cw = g.measureText(ch).width;
-    for (let k = 5; k > 0; k--) txt(ch, lx + k * 0.5, y + k * 0.5, { font, fill: '#3a005a', align: 'left' });   // extrusion
-    txt(ch, lx, y, { font, fill: RAINBOW[i % RAINBOW.length], stroke: i % 3 ? '#000' : '#fff', lw: 1, align: 'left', rot: (i % 2 ? 0.08 : -0.06) });
+    for (let k = 5; k > 0; k--) txt(ch, lx + k * 0.5, y + k * 0.5, { font, fill: '#140000', align: 'left' });   // extrusion
+    txt(ch, lx, y, { font, fill: RAINBOW[i % RAINBOW.length], stroke: i % 3 ? '#000' : '#ff6a00', lw: 1, align: 'left', rot: (i % 2 ? 0.08 : -0.06) });
+    if (i % 2 === 0 && ch !== ' ') { const dl = 4 + (i * 5) % 9, dx = X(lx + cw * 0.45); g.fillStyle = '#7a0000'; g.fillRect(dx, Y(y + 1), 1.2, dl); g.beginPath(); g.arc(dx + 0.6, Y(y + 1 + dl), 1.1, 0, 7); g.fill(); } // blood drips
     lx += cw * 0.95 + (ch === ' ' ? 2 : 0);
   });
 
   // the stats: one is a green terminal, the other is pink italic with a yellow shadow that's too far away
-  txt(`HORSES_SLAYED=${P.kills}/${P.total}`, W - 4, 13, { font: '7px "Courier New", monospace', fill: '#33ff33', box: '#000', align: 'right' });
-  txt(`Evil Tokens: ${tokens}`, W - 6, 26, { font: 'italic 8px "Times New Roman", serif', fill: '#ff66cc', shadow: [2.5, 2, '#ffff00'], align: 'right' });
+  txt(`HORSES_SLAYED=${P.kills}/${P.total}`, W - 4, 13, { font: '7px "Courier New", monospace', fill: '#ff2a1a', box: '#000', align: 'right' });
+  txt(`Evil Tokens: ${tokens}`, W - 6, 26, { font: 'italic 8px "Times New Roman", serif', fill: '#ff5a00', shadow: [2.5, 2, '#4a0000'], align: 'right' });
 
   // the three labels, each like a different person made it
   const [farm, forest, city] = PLACES;
-  txt('THE FARM', farm.x - 4, farm.y + 36, { font: '11px Impact, sans-serif', fill: '#fff', stroke: '#c00', lw: 2.5, sx: 0.8, sy: 1.6, rot: 0.05 });
-  txt('the forest', forest.x + 6, forest.y + 34, { font: '9px Papyrus, fantasy', fill: '#7cff5c', shadow: [1, 1, '#004400'], rot: -0.04 });
-  txt('The City', city.x, city.y + 38, { font: 'bold 9px "Times New Roman", serif', fill: '#3355ff', under: true, box: '#ffffff' });
+  txt('THE FARM', farm.x - 4, farm.y + 36, { font: '11px Impact, sans-serif', fill: '#e8d8b0', stroke: '#5a0000', lw: 2.5, sx: 0.8, sy: 1.6, rot: 0.05 });
+  txt('the forest', forest.x + 6, forest.y + 34, { font: '9px Papyrus, fantasy', fill: '#8fae3a', shadow: [1, 1, '#000'], rot: -0.04 });
+  txt('The City', city.x, city.y + 38, { font: 'bold 9px "Times New Roman", serif', fill: '#8a0000', under: true, box: '#bdb6a6' });
 
   // cleared levels, each scribbled out in a different pen
   const PENS = [
     p => { for (let k = 0; k < 2; k++) { scrawl([[p.x - 22, p.y - 20], [p.x + 22, p.y + 18]], '#ff1010', 3); scrawl([[p.x + 22, p.y - 20], [p.x - 22, p.y + 18]], '#ff1010', 3); } },   // red marker X
-    p => { let s3 = 5; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; const pts = [];                                                             // blue biro scribble
-      for (let k = 0; k < 40; k++) pts.push([p.x - 24 + r3() * 48, p.y - 18 + r3() * 36]); scrawl(pts, '#1030c0', 0.8); },
-    p => { scrawl([[p.x - 26, p.y], [p.x + 26, p.y]], '#ccff00', 9, 0.55); txt('DONE', p.x, p.y + 4, { font: 'bold 12px "Comic Sans MS", cursive', fill: '#000', rot: -0.2 }); },  // highlighter + DONE
+    p => { let s3 = 5; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; const pts = [];                                                             // black charcoal scribble
+      for (let k = 0; k < 40; k++) pts.push([p.x - 24 + r3() * 48, p.y - 18 + r3() * 36]); scrawl(pts, '#111', 0.8); },
+    p => { scrawl([[p.x - 26, p.y], [p.x + 26, p.y]], '#9a0000', 9, 0.6); txt('DONE', p.x, p.y + 4, { font: 'bold 12px "Comic Sans MS", cursive', fill: '#000', rot: -0.2 }); },  // blood smear + DONE
   ];
   for (let i = 0; i <= levelNo; i++) PENS[i % PENS.length](PLACES[i]);
   const here = PLACES[levelNo];
-  txt('you are here', here.x - 10, here.y - 28, { font: '6px "Courier New", monospace', fill: '#000', box: '#ffff99', rot: -0.1 });
+  txt('you are here', here.x - 10, here.y - 28, { font: '6px "Courier New", monospace', fill: '#000', box: '#c9b98a', rot: -0.1 });
   scrawl([[here.x - 6, here.y - 25], [here.x - 2, here.y - 14]], '#000', 1);
 
   // the next level: a highlighter circle, a starburst sticker, and WordArt CLICK HERE with an arrow
   const nx = PLACES[levelNo + 1], hover = mapHit(mapMouse, levelNo + 1);
   if (Math.floor(now * 3) % 2 === 0 || hover) {
     const ring = []; for (let k = 0; k <= 26; k++) { const a = k / 24 * Math.PI * 2 - 0.4; ring.push([nx.x + Math.cos(a) * (32 + k * 0.2), nx.y + Math.sin(a) * 27]); }
-    scrawl(ring, '#ffff00', hover ? 9 : 7, 0.5); scrawl(ring, hover ? '#ff00ff' : '#ff1010', 1.5);
+    scrawl(ring, '#8a0000', hover ? 9 : 7, 0.6); scrawl(ring, hover ? '#ff7a00' : '#ff1010', 1.5);
   }
   const sx0 = nx.x - 30, sy0 = nx.y - 22, spin = now * 0.6;                       // starburst sticker
-  g.fillStyle = '#ffe600'; g.strokeStyle = '#ff0000'; g.lineWidth = 1; g.beginPath();
+  g.fillStyle = '#120000'; g.strokeStyle = '#ff0000'; g.lineWidth = 1; g.beginPath();
   for (let k = 0; k < 24; k++) { const a = spin + k / 24 * Math.PI * 2, rr = k % 2 ? 9 : 15; g.lineTo(X(sx0 + Math.cos(a) * rr), Y(sy0 + Math.sin(a) * rr)); }
   g.closePath(); g.fill(); g.stroke();
   txt('NEW', sx0, sy0 - 1, { font: 'bold 7px "Comic Sans MS", cursive', fill: '#ff0000', rot: -0.3 });
   txt('LEVEL!!', sx0, sy0 + 5, { font: 'bold 5px "Comic Sans MS", cursive', fill: '#ff0000', rot: -0.3 });
   const bob = Math.abs(Math.sin(now * 5)) * 5, ax = nx.x + 26, ay = nx.y - 30 - bob;
-  for (const [col, lw] of [['#000', 4], ['#00ffff', 2]]) { scrawl([[ax + 14, ay - 10], [ax, ay]], col, lw); scrawl([[ax + 6, ay - 1], [ax, ay], [ax + 2, ay - 6]], col, lw); }
+  for (const [col, lw] of [['#000', 4], ['#e8d8b0', 2]]) { scrawl([[ax + 14, ay - 10], [ax, ay]], col, lw); scrawl([[ax + 6, ay - 1], [ax, ay], [ax + 2, ay - 6]], col, lw); }
   const cx0 = Math.min(W - 32, ax + 18), cy0 = ay - 13, grad = g.createLinearGradient(X(cx0 - 25), 0, X(cx0 + 25), 0);
   RAINBOW.forEach((c, i) => grad.addColorStop(i / (RAINBOW.length - 1), c));
-  for (let k = 4; k > 0; k--) txt('CLICK HERE', cx0 + k * 0.6, cy0 + k * 0.6, { font: '10px Impact, sans-serif', fill: '#222', skew: -0.35, sy: 1.3 });
-  txt('CLICK HERE', cx0, cy0, { font: '10px Impact, sans-serif', fill: grad, stroke: '#fff', lw: 1, skew: -0.35, sy: 1.3 });
+  for (let k = 4; k > 0; k--) txt('CLICK HERE', cx0 + k * 0.6, cy0 + k * 0.6, { font: '10px Impact, sans-serif', fill: '#3a0000', skew: -0.35, sy: 1.3 });
+  txt('CLICK HERE', cx0, cy0, { font: '10px Impact, sans-serif', fill: grad, stroke: '#000', lw: 1, skew: -0.35, sy: 1.3 });
   cv.style.cursor = hover ? 'pointer' : 'default';
 
   const label = nx.label.toLowerCase();
-  if (now - mapNoAt < 1.4) txt(`NO!!! CLICK ${nx.label}.`, W / 2 + (r() - 0.5) * 5, VH - 9, { font: '13px Impact, sans-serif', fill: '#ff0000', box: '#ffff00', rot: (r() - 0.5) * 0.1 });
-  else txt(`click ${label} to go there`, W / 2 + 8, VH - 9, { font: '7px "Comic Sans MS", cursive', fill: '#c8c8c8', box: '#66ff00', rot: 0.02 });
+  if (now - mapNoAt < 1.4) txt(`NO!!! CLICK ${nx.label}.`, W / 2 + (r() - 0.5) * 5, VH - 9, { font: '13px Impact, sans-serif', fill: '#ff0000', box: '#000', rot: (r() - 0.5) * 0.1 });
+  else txt(`click ${label} to go there`, W / 2 + 8, VH - 9, { font: '7px "Comic Sans MS", cursive', fill: '#7a0000', box: '#2a2a2a', rot: 0.02 });
   g.restore();
 }
