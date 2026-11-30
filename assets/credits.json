@@ -806,5 +806,110 @@
   "author": "supplied by the user",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/textures/city/Facade012.jpg": {
+  "title": "Facade012",
+  "source": "https://ambientcg.com/view?id=Facade012",
+  "file": "https://ambientcg.com/get?file=Facade012_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade013.jpg": {
+  "title": "Facade013",
+  "source": "https://ambientcg.com/view?id=Facade013",
+  "file": "https://ambientcg.com/get?file=Facade013_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade014.jpg": {
+  "title": "Facade014",
+  "source": "https://ambientcg.com/view?id=Facade014",
+  "file": "https://ambientcg.com/get?file=Facade014_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade015.jpg": {
+  "title": "Facade015",
+  "source": "https://ambientcg.com/view?id=Facade015",
+  "file": "https://ambientcg.com/get?file=Facade015_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade016.jpg": {
+  "title": "Facade016",
+  "source": "https://ambientcg.com/view?id=Facade016",
+  "file": "https://ambientcg.com/get?file=Facade016_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade017.jpg": {
+  "title": "Facade017",
+  "source": "https://ambientcg.com/view?id=Facade017",
+  "file": "https://ambientcg.com/get?file=Facade017_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade009.jpg": {
+  "title": "Facade009",
+  "source": "https://ambientcg.com/view?id=Facade009",
+  "file": "https://ambientcg.com/get?file=Facade009_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/Facade018A.jpg": {
+  "title": "Facade018A",
+  "source": "https://ambientcg.com/view?id=Facade018A",
+  "file": "https://ambientcg.com/get?file=Facade018A_1K-JPG.zip",
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/asphalt_02.jpg": {
+  "title": "Asphalt 02",
+  "source": "https://polyhaven.com/a/asphalt_02",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/concrete_pavers.jpg": {
+  "title": "Concrete Pavers",
+  "source": "https://polyhaven.com/a/concrete_pavers",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavers/concrete_pavers_diff_1k.jpg",
+  "author": "Amal Kumar",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/cobblestone_square.jpg": {
+  "title": "Cobblestone Square",
+  "source": "https://polyhaven.com/a/cobblestone_square",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_square/cobblestone_square_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/muddy_tracks.jpg": {
+  "title": "Muddy Tracks",
+  "source": "https://polyhaven.com/a/muddy_tracks",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/muddy_tracks/muddy_tracks_diff_1k.jpg",
+  "author": "Amal Kumar",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/raked_dirt.jpg": {
+  "title": "Raked Dirt",
+  "source": "https://polyhaven.com/a/raked_dirt",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raked_dirt/raked_dirt_diff_1k.jpg",
+  "author": "Dario Barresi, Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/mud_forest.jpg": {
+  "title": "Mud Forest",
+  "source": "https://polyhaven.com/a/mud_forest",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_diff_1k.jpg",
+  "author": "eye-candy.xyz",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/leafy_grass.jpg": {
+  "title": "Leafy Grass",
+  "source": "https://polyhaven.com/a/leafy_grass",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
  }
 }

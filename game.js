@@ -7,7 +7,7 @@ const cv = document.getElementById('game'), screenCtx = cv.getContext('2d');
 const view = document.createElement('canvas'); view.width = W; view.height = VH;
 const viewCtx = view.getContext('2d');
 let ctx = screenCtx; // everything draws through ctx; render() points it at the view and back
-const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5', 'G': 'wall6', 'S': 'wall2', 'W': 'wall4', 'T': 'wall3', 'E': 'wall3' }; // fallbacks; each level's `walls` picks the real textures // G: the boss gate, opened with the Evil Token
+const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5', 'G': 'wall6', 'S': 'wall2', 'W': 'wall4', 'T': 'wall3', 'E': 'wall3', 'K': 'wall4', 'N': 'wall4' }; // fallbacks; each level's `walls` picks the real textures // G: the boss gate, opened with the Evil Token
 
 // name: [path, shrink-to width, height]  (shrinking is what makes it look cheap)
 const SRC = {
@@ -27,7 +27,10 @@ const SRC = {
   ibiza: ['assets/sprites/ibiza.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
-for (const l of LEVELS) for (const p of [...Object.values(l.walls || {}), l.floor]) if (p) SRC[p] = [p, 64, 64]; // per-level wall and floor textures, keyed by path
+for (const l of LEVELS) {                            // per-level wall and floor textures, keyed by path
+  for (const [c, p] of Object.entries(l.walls || {})) { const k = Math.min(4, l.tile?.[c] || 1); if (!SRC[p] || SRC[p][1] < 64 * k) SRC[p] = [p, 64 * k, 64 * k]; }
+  for (const p of [l.floor, ...Object.values(l.floors || {})]) if (p) { const f = p.split('|')[0]; SRC[f] = SRC[f] || [f, 64, 64]; }
+}
 
 const IMG = {};
 function toCanvas(img, w, h) {
@@ -38,6 +41,23 @@ function missing(w, h) { // magenta checker if a file fails to load
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = (x + y) % 16 ? '#f0f' : '#000'; g.fillRect(x, y, 8, 8); }
   return c;
+}
+function makeProps() { // streetlight, wheelie bin and hay bale sprites, drawn here rather than loaded
+  const mk = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; };
+  IMG.lamp = mk(48, 200, g => {
+    const glow = g.createRadialGradient(34, 26, 0, 34, 26, 22); glow.addColorStop(0, 'rgba(255,235,160,1)'); glow.addColorStop(1, 'rgba(255,200,90,0)');
+    g.fillStyle = glow; g.fillRect(8, 0, 40, 54);
+    g.fillStyle = '#26262a'; g.fillRect(10, 18, 5, 178); g.fillRect(7, 190, 11, 10); g.fillRect(10, 16, 26, 4); g.fillStyle = '#3c3c44'; g.fillRect(25, 13, 18, 9);
+    g.fillStyle = '#fff6cc'; g.fillRect(27, 22, 14, 3);
+  });
+  IMG.bin = mk(40, 56, g => {
+    g.fillStyle = '#1d4a24'; g.fillRect(4, 10, 32, 42); g.fillStyle = '#16381b'; g.fillRect(2, 6, 36, 6); g.fillStyle = '#2b6a34'; g.fillRect(6, 14, 4, 34);
+    g.fillStyle = '#111'; g.beginPath(); g.arc(9, 52, 4, 0, 7); g.arc(31, 52, 4, 0, 7); g.fill();
+  });
+  IMG.bale = mk(64, 46, g => {
+    g.fillStyle = g.createPattern(IMG['assets/textures/farm/reed_roof_04.jpg'] || IMG.floor, 'repeat'); g.beginPath(); g.ellipse(32, 23, 31, 22, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(70,50,10,0.55)'; g.lineWidth = 2; for (let r = 6; r < 22; r += 5) { g.beginPath(); g.ellipse(32, 23, r * 1.4, r, 0, 0, 7); g.stroke(); }
+  });
 }
 function tintSheet(src, color) { // the mini (blue) and green horses: the horse sheet washed over with a colour
   const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
@@ -107,19 +127,23 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 1, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });   // shotgun shells
-    else if (c === 'Y') things.push({ x: at.x + (Math.random() - 0.5) * 0.4, y: at.y + (Math.random() - 0.5) * 0.4, kind: 'tree', sprite: 'tree' + (1 + Math.floor(Math.random() * 4)), size: 2.4 + Math.random() * 1.4 });  // a tree sprite
+    else if (c === 'Y') things.push({ x: at.x + (Math.random() - 0.5) * 0.4, y: at.y + (Math.random() - 0.5) * 0.4, kind: 'prop', r: 0.38, sprite: 'tree' + (1 + Math.floor(Math.random() * 4)), size: 2.4 + Math.random() * 1.4 });  // a tree sprite
+    else if (c === 'L') things.push({ ...at, kind: 'prop', r: 0.12, sprite: 'lamp', size: 2.7, lamp: true });   // streetlight: lights the ground around it
+    else if (c === 'n') things.push({ ...at, kind: 'prop', r: 0.25, sprite: 'bin', size: 0.75 });              // wheelie bin
+    else if (c === 'o') things.push({ ...at, kind: 'prop', r: 0.45, sprite: 'bale', size: 0.95 });             // round hay bale
     else if (c === 'b') things.push({ ...at, kind: 'bullets', size: 0.3 });  // pistol bullets: much more common
     else if (c === 'I') things.push({ ...at, kind: 'ibiza', size: 0.6 });  // the Seat Ibiza: a totem of undying
     else return;
     row[x] = '.';
   }));
   for (const t of things) if (isHorse(t)) Object.assign(t, { state: 'idle', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
-  P.total = things.filter(isHorse).length; trees = things.filter(t => t.kind === 'tree');
+  P.total = things.filter(isHorse).length; trees = things.filter(t => t.kind === 'prop');
+  buildFloor(things.filter(t => t.lamp));
 }
 
 const blockedBy = (x, y) => { const c = map[Math.floor(y)]?.[Math.floor(x)]; return c === undefined ? '#' : (c in SOLID ? c : null); };
-let trees = [];                                      // the forest's tree sprites: scenery that blocks walking
-const hitTree = (x, y, r) => trees.some(t => (x - t.x) ** 2 + (y - t.y) ** 2 < (r + 0.38) ** 2);
+let trees = [];                                      // props (trees, streetlights, bins, bales): scenery sprites that block walking
+const hitTree = (x, y, r) => trees.some(t => (x - t.x) ** 2 + (y - t.y) ** 2 < (r + t.r) ** 2);
 function move(e, mx, my, r) { // slide along walls and trees; returns the wall char it bumped, if any
   const bx = mx && (blockedBy(e.x + mx + Math.sign(mx) * r, e.y) || hitTree(e.x + mx, e.y, r)); if (!bx) e.x += mx;
   const by = my && (blockedBy(e.x, e.y + my + Math.sign(my) * r) || hitTree(e.x, e.y + my, r)); if (!by) e.y += my;
@@ -136,7 +160,7 @@ function castRay(ox, oy, rx, ry) { // DDA; dist is along the ray in units of its
   }
   const dist = side === 0 ? sdx - ddx : sdy - ddy;
   const hit = side === 0 ? oy + dist * ry : ox + dist * rx;
-  return { dist, side, cell: blockedBy(mx, my) || '#', wallX: hit - Math.floor(hit) };
+  return { dist, side, cell: blockedBy(mx, my) || '#', wallX: hit - Math.floor(hit), mx, my };
 }
 function sees(a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
@@ -342,7 +366,7 @@ function update(dt) {
   P.safe -= dt; P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
-    if (t.gone || t.kind === 'tree') continue;
+    if (t.gone || t.kind === 'prop') continue;
     const ex = P.x - t.x, ey = P.y - t.y, d = Math.hypot(ex, ey);
     if (t.kind === 'fireball') {
       if (move(t, t.vx * dt, t.vy * dt, 0.05)) t.gone = true;
@@ -389,7 +413,27 @@ function update(dt) {
 }
 
 // ---------- rendering ----------
-let floorPats;                                       // one floor pattern per level
+// Floor layer: each level's floorMap picks a texture per cell ('.' = the level's floor). A texture can be path|lineX (dashed road line
+// along x), lineY, zebraX or zebraY (crossing stripes). Pixels come from 64x64 arrays so any cell can have its own texture.
+let FLOOR = null, floorImg, floorBuf;
+const floorTex = {};                                 // spec -> Uint32Array(64*64)
+function floorPixels(spec) {
+  if (floorTex[spec]) return floorTex[spec];
+  const [path, deco] = spec.split('|'), c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.drawImage(IMG[path], 0, 0, 64, 64);
+  if (deco === 'lineX' || deco === 'lineY') { g.fillStyle = '#e8c020'; for (let i = 0; i < 64; i += 32) deco === 'lineX' ? g.fillRect(i, 30, 20, 4) : g.fillRect(30, i, 4, 20); }
+  if (deco === 'zebraX' || deco === 'zebraY') { g.fillStyle = 'rgba(235,235,225,0.9)'; for (let i = 4; i < 64; i += 16) deco === 'zebraX' ? g.fillRect(0, i, 64, 8) : g.fillRect(i, 0, 8, 64); }
+  return floorTex[spec] = new Uint32Array(g.getImageData(0, 0, 64, 64).data.buffer);
+}
+function buildFloor(lamps) {
+  const l = LEVELS[levelNo], w = map[0].length, h = map.length, chars = { '.': 0 }, tex = [floorPixels(l.floor || 'assets/textures/ground/burned_ground_01.jpg')];
+  for (const [c, spec] of Object.entries(l.floors || {})) { chars[c] = tex.length; tex.push(floorPixels(spec)); }
+  const grid = new Uint8Array(w * h), light = new Float32Array(w * h);
+  (l.floorMap || []).forEach((row, y) => [...row].forEach((c, x) => { grid[y * w + x] = chars[c] || 0; }));
+  for (const t of lamps) for (let y = Math.max(0, Math.floor(t.y - 4)); y < Math.min(h, t.y + 4); y++) for (let x = Math.max(0, Math.floor(t.x - 4)); x < Math.min(w, t.x + 4); x++)
+    light[y * w + x] = Math.min(1, light[y * w + x] + Math.max(0, 1 - Math.hypot(x + 0.5 - t.x, y + 0.5 - t.y) / 4));
+  FLOOR = { w, h, grid, tex, light };
+}
 // Returns [image, sx, sy, sw, sh]. Horses: pick the animation from their state, and the angle row from
 // where the player stands relative to the way the horse faces. The r* fields are drawing bookkeeping only.
 function spriteFor(t, now) {
@@ -434,15 +478,19 @@ function render(now) {
   ctx = viewCtx; ctx.imageSmoothingEnabled = false;
   drawSky(HALF);
 
-  // floor: one pattern-filled row per scanline, pattern transformed into world space
-  const lx = P.dx - P.px, ly = P.dy - P.py, S = 64;
-  for (let y = HALF + 1; y < VH; y++) {
-    const rd = HALF / (y - HALF);
-    const Dx = S * rd * 2 * P.px / W, Dy = S * rd * 2 * P.py / W;
-    const floorPat = floorPats[levelNo]; floorPat.setTransform(new DOMMatrix([Dx, Dy, -Dy, Dx, S * (P.x + rd * lx) + y * Dy, S * (P.y + rd * ly) - y * Dx]).inverse());
-    ctx.fillStyle = floorPat; ctx.fillRect(0, y, W, 1);
-    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, rd / 14)})`; ctx.fillRect(0, y, W, 1);
+  // floor: cast per pixel through the floor layer, fogged red, warm where a streetlight shines
+  const F = FLOOR, sx = 2 * P.px / W, sy = 2 * P.py / W;
+  for (let y = HALF + 1, o = 0; y < VH; y++) {
+    const rd = HALF / (y - HALF), fog = Math.min(0.85, rd / 14), dx = sx * rd, dy = sy * rd;
+    let fx = P.x + rd * (P.dx - P.px), fy = P.y + rd * (P.dy - P.py);
+    for (let x = 0; x < W; x++, o++, fx += dx, fy += dy) {
+      const cx = Math.floor(fx), cy = Math.floor(fy), ci = cx >= 0 && cy >= 0 && cx < F.w && cy < F.h ? cy * F.w + cx : -1;
+      const c = F.tex[ci < 0 ? 0 : F.grid[ci]][(((fy - cy) * 64) | 0) * 64 + (((fx - cx) * 64) | 0)], L = ci < 0 ? 0 : F.light[ci], f = fog * (1 - 0.8 * L), k = 1 - f;
+      const r = Math.min(255, (c & 255) * k + 25 * f + L * 55), g = Math.min(255, ((c >> 8) & 255) * k + L * 38), b = Math.min(255, ((c >> 16) & 255) * k + L * 10);
+      floorBuf[o] = 0xff000000 | (b << 16) | (g << 8) | r;
+    }
   }
+  ctx.putImageData(floorImg, 0, HALF + 1);
 
   // walls
   for (let x = 0; x < W; x++) {
@@ -450,10 +498,12 @@ function render(now) {
     const hit = castRay(P.x, P.y, rx, ry), tex = IMG[LEVELS[levelNo].walls?.[hit.cell] || SOLID[hit.cell]];
     zbuf[x] = hit.dist;
     const lh = VH / hit.dist, mul = LEVELS[levelNo].heights?.[hit.cell] ?? 1, top = HALF + lh / 2 - lh * mul;   // walls stand on the floor line and can be taller (skyscrapers) or shorter (fences) than 1
-    let tx = Math.floor(hit.wallX * tex.width);
-    if ((hit.side === 0 && rx > 0) || (hit.side === 1 && ry < 0)) tx = tex.width - tx - 1;
-    for (let left = mul, yb = HALF + lh / 2; left > 0.001; left -= 1) {                    // a tall wall repeats its texture upwards, a short one shows the bottom of it
-      const part = Math.min(1, left); ctx.drawImage(tex, tx, tex.height * (1 - part), 1, tex.height * part, x, yb - lh * part, 1, lh * part); yb -= lh * part;
+    const k = LEVELS[levelNo].tile?.[hit.cell] || 1, along = hit.side === 0 ? hit.my : hit.mx;   // k: the texture spans k cells across and k up
+    let u = ((along % k) + hit.wallX) / k;
+    if ((hit.side === 0 && rx > 0) || (hit.side === 1 && ry < 0)) u = 1 - u;
+    const tx = Math.min(tex.width - 1, Math.floor(u * tex.width));
+    for (let left = mul / k, yb = HALF + lh / 2; left > 0.001; left -= 1) {                    // a tall wall repeats its texture upwards, a short one shows the bottom of it
+      const part = Math.min(1, left); ctx.drawImage(tex, tx, tex.height * (1 - part), 1, tex.height * part, x, yb - lh * k * part, 1, lh * k * part); yb -= lh * k * part;
     }
     ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, hit.dist / 14 + hit.side * 0.15)})`; ctx.fillRect(x, top, 1, lh * mul);   // lighter fog so the textures read
   }
@@ -540,7 +590,8 @@ const bigtitle = document.getElementById('bigtitle');
 fitScreen(); addEventListener('resize', fitScreen); // ui.js: canvas pixels = displayed pixels
 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, SH / 2, 12, '#fff');
 loaded.then(() => {
-  floorPats = LEVELS.map(l => viewCtx.createPattern(IMG[l.floor || 'floor'], 'repeat'));
+  floorImg = viewCtx.createImageData(W, VH - HALF - 1); floorBuf = new Uint32Array(floorImg.data.buffer);
+  makeProps();
   SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
   IMG.bullets = tintSheet(IMG.ammo, '#e8b830');                                    // the bullet box: the shell box washed brass
   IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');

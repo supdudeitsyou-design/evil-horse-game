@@ -32,6 +32,17 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/textures/bark/bark_willow.jpg` | Bark Willow | Dario Barresi, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/bark_willow |
 | `assets/textures/barn/distressed_painted_planks.jpg` | Distressed Painted Planks | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/distressed_painted_planks |
 | `assets/textures/barn/old_planks_02.jpg` | Old Planks 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/old_planks_02 |
+| `assets/textures/city/Facade009.jpg` | Facade009 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade009 |
+| `assets/textures/city/Facade012.jpg` | Facade012 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade012 |
+| `assets/textures/city/Facade013.jpg` | Facade013 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade013 |
+| `assets/textures/city/Facade014.jpg` | Facade014 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade014 |
+| `assets/textures/city/Facade015.jpg` | Facade015 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade015 |
+| `assets/textures/city/Facade016.jpg` | Facade016 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade016 |
+| `assets/textures/city/Facade017.jpg` | Facade017 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade017 |
+| `assets/textures/city/Facade018A.jpg` | Facade018A | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Facade018A |
+| `assets/textures/city/asphalt_02.jpg` | Asphalt 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/asphalt_02 |
+| `assets/textures/city/cobblestone_square.jpg` | Cobblestone Square | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/cobblestone_square |
+| `assets/textures/city/concrete_pavers.jpg` | Concrete Pavers | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/concrete_pavers |
 | `assets/textures/city/concrete_tile_facade.jpg` | Concrete Tile Facade | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/concrete_tile_facade |
 | `assets/textures/city/concrete_wall_008.jpg` | Concrete Wall 008 | Dario Barresi, Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/concrete_wall_008 |
 | `assets/textures/city/container_side.jpg` | Container Side | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/container_side |
@@ -42,6 +53,8 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/textures/city/rusty_metal_shutter.jpg` | Rusty Metal Shutter | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/rusty_metal_shutter |
 | `assets/textures/city/yellow_bricks.jpg` | Yellow Bricks | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/yellow_bricks |
 | `assets/textures/farm/forest_leaves_02.jpg` | Forest Leaves 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/forest_leaves_02 |
+| `assets/textures/farm/muddy_tracks.jpg` | Muddy Tracks | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/muddy_tracks |
+| `assets/textures/farm/raked_dirt.jpg` | Raked Dirt | Dario Barresi, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/raked_dirt |
 | `assets/textures/farm/red_plaster_weathered.jpg` | Red Plaster Weathered | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/red_plaster_weathered |
 | `assets/textures/farm/reed_roof_04.jpg` | Reed Roof 04 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/reed_roof_04 |
 | `assets/textures/farm/rusty_corrugated_iron.jpg` | Rusty Corrugated Iron | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/rusty_corrugated_iron |
@@ -51,9 +64,11 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/textures/farm/whitewashed_brick.jpg` | Whitewashed Brick | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/whitewashed_brick |
 | `assets/textures/forest/forest_floor.jpg` | Forest Floor | eye-candy.xyz | CC0 1.0 | https://polyhaven.com/a/forest_floor |
 | `assets/textures/forest/forest_leaves_03.jpg` | Forest Leaves 03 | Rob Tuytel, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/forest_leaves_03 |
+| `assets/textures/forest/leafy_grass.jpg` | Leafy Grass | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/leafy_grass |
 | `assets/textures/forest/moss_wood.jpg` | Moss Wood | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/moss_wood |
 | `assets/textures/forest/mossy_rock.jpg` | Mossy Rock | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/mossy_rock |
 | `assets/textures/forest/mossy_stone_wall.jpg` | Mossy Stone Wall | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/mossy_stone_wall |
+| `assets/textures/forest/mud_forest.jpg` | Mud Forest | eye-candy.xyz | CC0 1.0 | https://polyhaven.com/a/mud_forest |
 | `assets/textures/forest/pine_bark.jpg` | Pine Bark | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/pine_bark |
 | `assets/textures/forest/wood_trunk_wall.jpg` | Wood Trunk Wall | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/wood_trunk_wall |
 | `assets/textures/ground/brown_mud.jpg` | Brown Mud | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/brown_mud |
