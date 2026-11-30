@@ -237,3 +237,98 @@ function drawScreen(now) {
     g.fillStyle = `rgba(255,230,60,${a})`; g.beginPath(); g.ellipse(x - 2.6, y, 1.5, 0.9, 0, 0, 7); g.ellipse(x + 2.6, y, 1.5, 0.9, 0, 0, 7); g.fill();
   }
 }
+
+
+// The between-levels map: a deliberately crappy hand-drawn map on stained paper. Cleared places are scribbled out
+// in red, and you click the next place to go there. The lines "boil" (redrawn a bit differently a few times a second)
+// like a cheap cartoon. game.js shows it (mode 'map') when you walk out of a level's exit and calls mapClick on clicks.
+const PLACES = [{ x: 42, y: 140, label: 'THE FARM' }, { x: 124, y: 94, label: 'THE FOREST' }, { x: 204, y: 136, label: 'THE CITY' }];
+let mapNoAt = -99, mapMouse = null;
+addEventListener('mousemove', e => { if (mode === 'map') mapMouse = toLogical(e); });
+function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SW, y: (e.clientY - r.top) / r.height * SH }; }
+const mapHit = (pt, i) => pt && Math.hypot(pt.x - VX - PLACES[i].x, pt.y - VY - PLACES[i].y) < 26;
+function mapClick(e) { // true: the next place was clicked
+  if (mapHit(toLogical(e), levelNo + 1)) { cv.style.cursor = ''; return true; }
+  mapNoAt = clock(); return false;
+}
+
+function drawMapScreen(g, now) {
+  let seed = Math.floor(now * 5) * 977 + 1;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, w = (v, a = 1.2) => v + (r() - 0.5) * a; // boiling wobble
+  const X = x => VX + x, Y = y => VY + y;
+  const scrawl = (pts, color, width = 1.2, close = false) => {
+    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, w(X(x)), w(Y(y))));
+    if (close) g.closePath(); g.stroke();
+  };
+  const blob = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, w(X(x), 0.8), w(Y(y), 0.8))); g.closePath(); g.fill(); };
+  const scribbleText = (s, x, y, color, size, rot = 0) => {
+    g.save(); g.translate(X(x), Y(y)); g.rotate(rot + (r() - 0.5) * 0.04); g.font = `bold ${size}px "Comic Sans MS", "Comic Sans", cursive`; g.textAlign = 'center';
+    g.fillStyle = color; g.fillText(s, 0, 0); g.restore();
+  };
+  g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip();
+
+  // old stained paper with burnt edges and a coffee ring (stains are fixed, only the ink boils)
+  g.fillStyle = '#d6bf86'; g.fillRect(VX, VY, W, VH);
+  let s2 = 7; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${110 + r2() * 40},${70 + r2() * 30},20,${0.06 + r2() * 0.1})`; g.beginPath(); g.arc(X(r2() * W), Y(r2() * VH), 6 + r2() * 26, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(105,55,15,0.35)'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(206), Y(42), 17, 0.3, 5.9); g.stroke();
+  g.fillStyle = '#2a1405';
+  for (const [ax, ay, bx, by] of [[0, 0, W, 0], [0, VH, W, VH], [0, 0, 0, VH], [W, 0, W, VH]]) {
+    g.beginPath(); g.moveTo(X(ax), Y(ay));
+    const n = 30; for (let i = 0; i <= n; i++) { const f = i / n, x = ax + (bx - ax) * f, y = ay + (by - ay) * f, d = 2 + r2() * 6;
+      g.lineTo(X(x + (ax === bx ? (ax ? -d : d) : 0)), Y(y + (ay === by ? (ay ? -d : d) : 0))); }
+    g.lineTo(X(bx), Y(by)); g.fill();
+  }
+
+  // header
+  scribbleText('LEVEL CLEAR!!', W / 2, 22, '#c00000', 15, -0.03);
+  scribbleText(`horses slayed: ${P.kills}/${P.total}     evil tokens: ${tokens}`, W / 2, 34, '#4a2a0a', 7);
+
+  // the road between the places: wobbly dashes
+  for (let i = 0; i + 1 < PLACES.length; i++) {
+    const a = PLACES[i], b = PLACES[i + 1], d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.floor(d / 7);
+    for (let k = 1; k < n - 1; k++) { const f = k / n, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f + Math.sin(f * 6) * 6;
+      if (k % 2) scrawl([[x, y], [x + (b.x - a.x) / n * 0.6, y + (b.y - a.y) / n * 0.6]], '#5a3410', 1.3); }
+  }
+
+  // the places, drawn like a kid did it
+  const [farm, forest, city] = PLACES;
+  blob([[farm.x - 9, farm.y + 6], [farm.x + 9, farm.y + 6], [farm.x + 9, farm.y - 4], [farm.x, farm.y - 12], [farm.x - 9, farm.y - 4]], '#b8231a');
+  scrawl([[farm.x - 9, farm.y + 6], [farm.x + 9, farm.y + 6], [farm.x + 9, farm.y - 4], [farm.x, farm.y - 12], [farm.x - 9, farm.y - 4]], '#3a0a05', 1, true);
+  scrawl([[farm.x - 3, farm.y + 6], [farm.x - 3, farm.y - 1], [farm.x + 3, farm.y - 1], [farm.x + 3, farm.y + 6]], '#fff', 0.9);
+  scrawl([[farm.x - 3, farm.y - 1], [farm.x + 3, farm.y + 6]], '#fff', 0.7); scrawl([[farm.x + 3, farm.y - 1], [farm.x - 3, farm.y + 6]], '#fff', 0.7);
+  for (const [dx, h] of [[-10, 14], [0, 18], [10, 13]]) {
+    blob([[forest.x + dx - 6, forest.y + 4], [forest.x + dx + 6, forest.y + 4], [forest.x + dx, forest.y + 4 - h]], '#1f6a18');
+    scrawl([[forest.x + dx, forest.y + 4], [forest.x + dx, forest.y + 8]], '#4a2a0a', 1.6);
+  }
+  for (const [dx, h, bw] of [[-11, 15, 7], [-2, 24, 8], [8, 18, 7]]) {
+    blob([[city.x + dx, city.y + 7], [city.x + dx + bw, city.y + 7], [city.x + dx + bw, city.y + 7 - h], [city.x + dx, city.y + 7 - h]], '#6b6b70');
+    g.fillStyle = '#f5e04a'; for (let yy = city.y + 9 - h; yy < city.y + 4; yy += 4) for (let xx = city.x + dx + 1.5; xx < city.x + dx + bw - 1; xx += 3) if (r() > 0.35) g.fillRect(X(xx), Y(yy), 1.4, 1.6);
+  }
+  PLACES.forEach((p, i) => scribbleText(p.label, p.x, p.y + 19, '#3a1d08', 7.5));
+
+  // cleared places scribbled out; you are at the last one
+  for (let i = 0; i <= levelNo; i++) {
+    const p = PLACES[i];
+    for (let k = 0; k < 2; k++) { scrawl([[p.x - 13, p.y - 13], [p.x + 13, p.y + 11]], '#d00000', 2.2); scrawl([[p.x + 13, p.y - 13], [p.x - 13, p.y + 11]], '#d00000', 2.2); }
+  }
+  const here = PLACES[levelNo];
+  scribbleText('you are here', here.x, here.y - 26, '#3a1d08', 6.5, -0.12);
+  scrawl([[here.x, here.y - 23], [here.x + 1, here.y - 15]], '#3a1d08', 1); scrawl([[here.x - 2, here.y - 17], [here.x + 1, here.y - 15], [here.x + 3, here.y - 18]], '#3a1d08', 1);
+
+  // the next place: circled in blinking red marker, with a bouncing arrow
+  const nx = PLACES[levelNo + 1], hover = mapHit(mapMouse, levelNo + 1), blink = Math.floor(now * 3) % 2 === 0 || hover;
+  if (blink) { const ring = []; for (let k = 0; k <= 26; k++) { const a = k / 24 * Math.PI * 2 - 0.4; ring.push([nx.x + Math.cos(a) * (19 + k * 0.15), nx.y - 2 + Math.sin(a) * 15]); } scrawl(ring, '#e00000', hover ? 3 : 2); }
+  const bob = Math.abs(Math.sin(now * 5)) * 5, ax = nx.x + 22, ay = nx.y - 30 - bob;
+  scrawl([[ax + 14, ay - 10], [ax, ay]], '#e00000', 2); scrawl([[ax + 6, ay - 1], [ax, ay], [ax + 2, ay - 6]], '#e00000', 2);
+  scribbleText('CLICK HERE', ax + 22, ay - 13, '#e00000', 9, 0.1);
+  scribbleText('(here be horses)', nx.x, nx.y + 28, '#6a3a10', 5.5);
+  cv.style.cursor = hover ? 'pointer' : 'default';
+
+  // clicked somewhere else
+  const no = now - mapNoAt;
+  if (no < 1.4) { g.save(); g.translate((r() - 0.5) * 4, 0); scribbleText(`NO. CLICK ${nx.label}.`, W / 2, VH - 14, '#c00000', 11); g.restore(); }
+  else scribbleText(`click ${nx.label.toLowerCase()} to go there`, W / 2, VH - 14, '#4a2a0a', 7);
+  g.restore();
+}

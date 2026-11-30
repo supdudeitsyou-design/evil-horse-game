@@ -10,6 +10,10 @@ A cheap-looking early-2000s first-person shooter. The horses have gone wrong. Th
 - Mouse or arrow keys: turn
 - Click or Space: shoot
 - Shift+A: swap the horse in the gold frame for the head silhouette (press again to swap back)
+- M: minimap on/off
+- N: music on/off
+
+After each level's boss you get the between-levels map: click the next place on it to go there.
 
 ## Run it locally
 
@@ -24,6 +28,7 @@ Then open http://localhost:5201.
 ## Files
 
 - `intro.js`: the opening cutscene on boot (Morty's voice line with subtitles, then the title drops in with a thud and smoke; click or any key skips). `assets/audio/intro.mp3` is the raw recording; the part played and the subtitle timings are the constants at the top of `intro.js`
+- `music.js`: all the music, original tracks synthesised in code (intro, one per level, the boss fights, the between-levels map), written as note patterns at the top of the file
 - `game.js`: the raycaster, horses, shooting
 - `ui.js`: the screen frame around the 3D view, drawn at full display resolution so it is never pixelated (bark and twigs, bars, gold silhouette frame, weapon slots)
 - `assets/textures/sky/evil_sky.png`: the hell sky with a face as the sun (`python tools/make_evil_sky.py`; the face photo is `tools/models/sun-face.jpg`)

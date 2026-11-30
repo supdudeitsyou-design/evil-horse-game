@@ -423,7 +423,7 @@ function update(dt) {
     const bump = move(P, mx, my, 0.25);
     if (bump === 'X') {
       if (!P.bossDead) say(P.gotToken ? 'THE DOOR IS LOCKED - KILL THE BOSS' : 'THE DOOR IS LOCKED - KILL EVERY HORSE', 2);
-      else if (levelNo + 1 < LEVELS.length) { levelNo++; reset(true); }
+      else if (levelNo + 1 < LEVELS.length) { mode = 'map'; keys.mouse = false; document.exitPointerLock?.(); } // the between-levels map (ui.js); click the next place to go on
       else { mode = 'win'; document.exitPointerLock?.(); }
     } else if (bump === 'G') {
       if (P.gateShut) say('THE DOOR IS SHUT - KILL THE BOSS', 2); else if (P.gotToken) openGate(); else say('THE BOSS GATE NEEDS AN EVIL TOKEN - KILL EVERY HORSE', 2);
@@ -653,12 +653,29 @@ function frame(now) {
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
   if (mode === 'win') overlay('YOU ESCAPED', [`evil tokens: ${tokens} of ${LEVELS.length}`, 'click to play again'], '#4f4');
+  if (mode === 'map') drawMapScreen(screenCtx, now / 1000);                  // ui.js
+  Music.want(song());                                                        // music.js crossfades when this changes
   requestAnimationFrame(frame);
 }
 
-cv.addEventListener('mousedown', () => {
+function song() { // the track for what's happening now; undefined leaves the intro's track playing on the title screen
+  if (mode === 'title') return undefined;
+  if (mode === 'map') return 'map';
+  if (mode === 'win') return 'intro';
+  if (mode === 'dead') return null;
+  const boss = P.gateOpen && !P.bossDead && things.some(t => t.kind === 'boss' && !t.minion && t.state !== 'dead');
+  return boss ? 'boss' + levelNo : ['farm', 'forest', 'city'][levelNo] || 'farm';
+}
+
+cv.addEventListener('mousedown', e => {
   initAudio();
   if (mode === 'play') { keys.mouse = true; return; }
+  if (mode === 'map') {                                                      // the between-levels map: click the next place
+    if (!mapClick(e)) return;
+    levelNo++; reset(true); mode = 'play';
+    try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {}
+    return;
+  }
   if (mode !== 'paused') { if (mode === 'title' || mode === 'win') { levelNo = 0; tokensBase = 0; } reset(); } // dying replays the same level; winning starts over
   mode = 'play';
   try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {} // some embedded views refuse it; arrows still turn
