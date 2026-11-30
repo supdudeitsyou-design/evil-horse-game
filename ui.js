@@ -1,0 +1,147 @@
+'use strict';
+// The UI is drawn at the real display resolution (smooth and crisp); only the 3D view inside it stays chunky.
+// Layout is in 320x200 "logical" units scaled by UIS. Frame layout copied from the reference clip, then made evil:
+// blood-soaked bark, red vignette, eyes watching from the dark. Never pixelated.
+// The animated flaming title is the <img id="logo"> / <img id="bigtitle"> in index.html (canvas can't animate a gif).
+// Uses globals from game.js (cv, IMG, SPRITE_SHEETS, P, things, view, screenCtx, SW, SH, VX, VY, W, VH) only when called.
+
+let FRAME, OVERLAY, UIS = 1, uiBuilt = false;
+const SIL = [];                                   // black silhouettes of the horse's trot, for the gold frame
+const rng = (() => { let s = 13; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); // same junk every load
+const JANK = { num: 'Chiller, Jokerman, Papyrus, "Comic Sans MS", cursive' };
+const GOLD = { x: 4, y: 144, w: 44, h: 44 * 523 / 428, in: [0.1308, 0.1128, 0.7383, 0.7782] }; // picture frame + its opening (assets/ui/frame.json)
+const EYES = [[303, 138, 0], [312, 158, 2], [304, 176, 4], [311, 191, 1]];                      // pairs of eyes in the dark bark, [x, y, phase]
+
+let headInFrame = false;                          // Shift+A swaps the horse in the gold frame for the head silhouette
+addEventListener('keydown', e => { if (e.code === 'KeyA' && e.shiftKey && !e.repeat) headInFrame = !headInFrame; });
+
+function fitScreen() { // canvas pixels = displayed pixels, so nothing in the UI is ever upscaled
+  const dpr = Math.max(1, window.devicePixelRatio || 1), r = cv.getBoundingClientRect();
+  cv.width = Math.max(SW, Math.round(r.width * dpr)); cv.height = Math.round(cv.width * SH / SW);
+  UIS = cv.width / SW;
+  if (uiBuilt) buildUI();
+  screenCtx.setTransform(UIS, 0, 0, UIS, 0, 0);
+}
+
+function twigs(g, n) { // pale and dark crooked lines over the bark photo
+  for (let i = 0; i < n; i++) {
+    let x = rng() * SW, y = rng() * SH, a = rng() * Math.PI * 2;
+    g.strokeStyle = rng() < 0.6 ? 'rgba(205,170,150,0.7)' : 'rgba(25,5,5,0.85)'; g.lineWidth = rng() < 0.2 ? 2 : 1; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { a += (rng() - 0.5) * 1.4; x += Math.cos(a) * (5 + rng() * 9); y += Math.sin(a) * (5 + rng() * 9); g.lineTo(x, y); }
+    g.stroke();
+  }
+}
+
+function shells(g, x, y, n, w) { // little red shotgun shells with brass bases, drawn as vectors
+  for (let i = 0; i < n; i++) {
+    const sx = x + i * (w + 1);
+    g.fillStyle = '#c01818'; g.fillRect(sx, y, w, w * 1.9); g.fillStyle = '#d8b040'; g.fillRect(sx, y + w * 1.9, w, w * 0.7);
+    g.strokeStyle = '#300'; g.lineWidth = 0.4; g.strokeRect(sx, y, w, w * 2.6);
+  }
+}
+
+function slot(g, x, y, chosen, draw) {
+  g.fillStyle = chosen ? '#e8b820' : '#2a1a0a'; g.fillRect(x - 2, y - 2, 24, 26);
+  g.fillStyle = '#efd9a0'; g.fillRect(x - 1, y - 1, 22, 24);
+  draw(x, y);
+  g.fillStyle = 'rgba(150,0,0,0.55)';                                           // blood smears on the slot
+  g.beginPath(); g.ellipse(x + 4 + rng() * 12, y + 3 + rng() * 14, 2 + rng() * 3, 1 + rng() * 2, rng() * 3, 0, 7); g.fill();
+}
+
+function buildSilhouettes() {
+  SIL.length = 0;
+  const sh = SPRITE_SHEETS.horse, a = sh.animations.walk, w = Math.ceil(30 * UIS), h = Math.ceil(22 * UIS);
+  for (let f = 0; f < a.frames; f++) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high'; g.drawImage(IMG.sheet_horse, f * sh.frameWidth, a.row * sh.frameHeight, sh.frameWidth, sh.frameHeight, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    SIL.push(c);
+  }
+}
+
+function buildFrame() {
+  FRAME = document.createElement('canvas'); FRAME.width = cv.width; FRAME.height = cv.height;
+  const g = FRAME.getContext('2d'); g.scale(UIS, UIS); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const bark = g.createPattern(IMG.bark, 'repeat'); bark.setTransform(new DOMMatrix().scale(80 / IMG.bark.width)); // photo, tiled at ~80 units
+  g.fillStyle = bark; g.fillRect(0, 0, SW, SH);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(200,45,40)'; g.fillRect(0, 0, SW, SH); g.globalCompositeOperation = 'source-over'; // soaked in blood
+  twigs(g, 80);
+  const dark = g.createRadialGradient(SW / 2, SH / 2, 40, SW / 2, SH / 2, 230); dark.addColorStop(0, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(0,0,0,0.8)');
+  g.fillStyle = dark; g.fillRect(0, 0, SW, SH);
+  g.fillStyle = '#000'; g.fillRect(VX - 1, VY - 1, W + 2, VH + 2);               // hard edge round the 3D view
+
+  // the user's gold picture frame around a sickly green box (the reference's stance indicator)
+  const [fx, fy, fw, fh] = [GOLD.x, GOLD.y, GOLD.w, GOLD.h], [ix, iy, iw, ih] = GOLD.in;
+  g.fillStyle = '#17ff17'; g.fillRect(fx + fw * ix, fy + fh * iy, fw * iw, fh * ih);
+  g.drawImage(IMG.frame, fx, fy, fw, fh);
+
+  // icon boxes under the bars: shells (clipped at the edge), the 5W-30 oil can (health), horse head
+  const box = (x, draw) => { g.fillStyle = '#eee'; g.fillRect(x, 126, 9, 9); g.strokeStyle = '#222'; g.lineWidth = 0.6; g.strokeRect(x + 0.3, 126.3, 8.4, 8.4); draw(x); };
+  box(0, x => shells(g, x + 1.5, 128, 2, 2.3));
+  box(13, x => g.drawImage(IMG.oil, x + 1.8, 126.8, 5.4, 7.8));
+  box(30, x => g.drawImage(SIL[0], x + 0.5, 127, 8, 6));
+
+  // right-hand weapon column: dingy parchment slots like the reference
+  slot(g, 299, 14, true, (x, y) => g.drawImage(IMG.sheet_shotgun, 110, 30, 170, 150, x + 1, y + 3, 18, 16));
+  slot(g, 299, 42, false, (x, y) => shells(g, x + 4, y + 4, 3, 3));
+  slot(g, 299, 70, false, (x, y) => g.drawImage(IMG.oil, x + 3.5, y + 0.5, 13, 18.7));   // health: 5W-30 oil
+  slot(g, 299, 98, false, (x, y) => g.drawImage(IMG.bottle, x + 5, y + 1, 10, 20));      // the fire horses' ammo
+}
+
+function buildOverlay() { // drawn on top of the 3D view: red vignette round its edge
+  OVERLAY = document.createElement('canvas'); OVERLAY.width = cv.width; OVERLAY.height = cv.height;
+  const g = OVERLAY.getContext('2d'); g.scale(UIS, UIS);
+  g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip();
+  const v = g.createRadialGradient(VX + W / 2, VY + VH / 2, 55, VX + W / 2, VY + VH / 2, 160); v.addColorStop(0, 'rgba(70,0,0,0)'); v.addColorStop(1, 'rgba(70,0,0,0.62)');
+  g.fillStyle = v; g.fillRect(VX, VY, W, VH); g.restore();
+}
+
+function buildUI() { buildSilhouettes(); buildFrame(); buildOverlay(); uiBuilt = true; }
+
+function drawScreen(now) {
+  const g = screenCtx;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(FRAME, 0, 0);       // crisp pre-drawn frame, 1:1 pixels
+  g.setTransform(UIS, 0, 0, UIS, 0, 0);
+  g.imageSmoothingEnabled = false; g.drawImage(view, VX, VY, W, VH); // only the 3D view is chunky
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(OVERLAY, 0, 0); g.setTransform(UIS, 0, 0, UIS, 0, 0);
+  if (P.hp < 40) {                                                  // low health: the edges throb
+    const a = (0.3 + 0.3 * Math.abs(Math.sin(now * 4.5))) * (1 - P.hp / 40);
+    const v = g.createRadialGradient(VX + W / 2, VY + VH / 2, 30, VX + W / 2, VY + VH / 2, 150); v.addColorStop(0, 'rgba(160,0,0,0)'); v.addColorStop(1, `rgba(160,0,0,${a * 1.6})`);
+    g.fillStyle = v; g.fillRect(VX, VY, W, VH);
+  }
+  let near = 99;
+  for (const t of things) if (isHorse(t) && t.state !== 'dead') near = Math.min(near, Math.hypot(t.x - P.x, t.y - P.y));
+
+  const top = 68, bh = 56;                                         // bar tops and height
+  const bar = (x, w, frac, paint) => {
+    g.fillStyle = '#160a0a'; g.fillRect(x, top, w, bh);
+    const fy = top + bh * (1 - Math.max(0, Math.min(1, frac)));
+    g.save(); g.beginPath(); g.rect(x, fy, w, top + bh - fy); g.clip(); paint(x, w); g.restore();
+  };
+  bar(-4, 9, P.ammo / 50, (x, w) => { g.fillStyle = '#e00000'; g.fillRect(x, top, w, bh); });                      // shells: red, clipped
+  bar(13, 9, P.hp / 100, (x, w) => { g.fillStyle = '#1590d0'; g.fillRect(x, top, w, bh); });                       // health: blue
+  bar(30, 9, Math.max(0.04, 1 - near / 12), (x, w) => {                                                            // horse sense: traffic light
+    g.fillStyle = '#18ee18'; g.fillRect(x, top, w, bh);
+    g.fillStyle = '#f0f010'; g.fillRect(x, top, w, bh * 0.45); g.fillStyle = '#ee0000'; g.fillRect(x, top, w, bh * 0.2);
+  });
+  g.font = `8px ${JANK.num}`; g.textAlign = 'left';
+  for (const [s, x] of [[String(P.ammo), 0], [String(Math.ceil(P.hp)), 14], [near < 12 ? '!'.repeat(Math.max(1, Math.ceil(3 - near / 4))) : '-', 32]]) {
+    g.fillStyle = '#000'; g.fillText(s, x + 0.6, top - 1.4); g.fillStyle = '#ff3a2a'; g.fillText(s, x, top - 2);
+  }
+  const [fx, fy, fw, fh] = [GOLD.x, GOLD.y, GOLD.w, GOLD.h], [ix, iy, iw, ih] = GOLD.in;
+  if (headInFrame) {                                               // Shift+A: the head silhouette fills the frame's opening, cropped like a portrait
+    const ox = fx + fw * ix, oy = fy + fh * iy, ow = fw * iw, oh = fh * ih, s = IMG.silhouette, w = oh * s.width / s.height;
+    g.save(); g.beginPath(); g.rect(ox, oy, ow, oh); g.clip(); g.drawImage(s, ox + (ow - w) / 2, oy, w, oh); g.restore();
+  } else {                                                         // the horse trots in place
+    g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
+  }
+  for (const [x, y, ph] of EYES) {                                 // eyes in the dark, pulsing and blinking
+    if ((now * 0.35 + ph) % 1 > 0.93) continue;
+    const a = 0.55 + 0.45 * Math.sin(now * 1.7 + ph * 2);
+    const glow = g.createRadialGradient(x, y, 0, x, y, 6); glow.addColorStop(0, `rgba(255,40,0,${a})`); glow.addColorStop(1, 'rgba(255,40,0,0)');
+    g.fillStyle = glow; g.fillRect(x - 7, y - 6, 14, 12);
+    g.fillStyle = `rgba(255,230,60,${a})`; g.beginPath(); g.ellipse(x - 2.6, y, 1.5, 0.9, 0, 0, 7); g.ellipse(x + 2.6, y, 1.5, 0.9, 0, 0, 7); g.fill();
+  }
+}

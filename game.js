@@ -1,8 +1,12 @@
 'use strict';
 // EVIL HORSE GAME: a raycaster at 320x200. Plain scripts (no modules) so index.html opens straight from disk.
 
-const W = 320, H = 200, VH = 160, HALF = VH / 2, PLANE = 0.66;
-const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+// Screen is SW x SH; the 3D view (W x VH) is rendered offscreen and sits at VX,VY inside the frame drawn by ui.js.
+const SW = 320, SH = 200, W = 244, VH = 184, VX = 52, VY = 8, HALF = VH / 2, PLANE = 0.66;
+const cv = document.getElementById('game'), screenCtx = cv.getContext('2d');
+const view = document.createElement('canvas'); view.width = W; view.height = VH;
+const viewCtx = view.getContext('2d');
+let ctx = screenCtx; // everything draws through ctx; render() points it at the view and back
 const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit' };
 
 // name: [path, shrink-to width, height]  (shrinking is what makes it look cheap)
@@ -12,11 +16,8 @@ const SRC = {
   wall3: ['assets/textures/bark/bark_platanus.jpg', 64, 64],
   exit: ['assets/sprites/exit_wall.png', 64, 64],
   floor: ['assets/textures/ground/burned_ground_01.jpg', 64, 64],
-  sky: ['assets/textures/sky/EveningSkyHDRI049A.jpg', 512, 256],
-  hud: ['assets/textures/bark/bark_platanus.jpg', 64, 64],
-  barRed: ['assets/textures/ui/red_slide_horizontal_color.png'],
-  barYellow: ['assets/textures/ui/yellow_slide_horizontal_color.png'],
-  barGreen: ['assets/textures/ui/green_slide_horizontal_color.png'],
+  sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
+  bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
   crosshair: ['assets/textures/ui/crosshair-007.png', 14, 14],
   health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
@@ -84,7 +85,7 @@ function reset() {
     if (c === 'P') Object.assign(P, at);
     else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.8 }); // size = drawn height only
     else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.8 });
-    else if (c === '+') things.push({ ...at, kind: 'health', size: 0.35 });
+    else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
     else return;
     row[x] = '.';
@@ -195,7 +196,7 @@ function update(dt) {
     }
     if (fire && d < 9 && t.cd <= 0 && sees(t, P)) {
       t.cd = 1.8 + Math.random(); t.attack = 0.4; sfx('spit', 0.6);
-      things.push({ kind: 'fireball', x: t.x, y: t.y, vx: ex / d * 5, vy: ey / d * 5, size: 0.3, z: 0.3 });
+      things.push({ kind: 'fireball', x: t.x, y: t.y, vx: ex / d * 5, vy: ey / d * 5, size: 0.42, z: 0.3 }); // size = drawn height only (the bottle is bigger than the old fireball)
     }
     if (d > (fire ? 3 : 0.8)) {
       const sp = fire ? 1.4 : 2.4;
@@ -206,11 +207,15 @@ function update(dt) {
 }
 
 // ---------- rendering ----------
-let floorPat, hudPat;
+let floorPat;
 // Returns [image, sx, sy, sw, sh]. Horses: pick the animation from their state, and the angle row from
 // where the player stands relative to the way the horse faces. The r* fields are drawing bookkeeping only.
 function spriteFor(t, now) {
-  if (!isHorse(t)) { const img = IMG[t.kind]; return [img, 0, 0, img.width, img.height, false]; }
+  if (!isHorse(t)) {
+    const img = IMG[t.kind];
+    if (t.kind === 'fireball') return [img, (Math.floor(now * 14) % 8) * 48, 0, 48, 48, false]; // a Fireball bottle, tumbling
+    return [img, 0, 0, img.width, img.height, false];
+  }
   const sheet = SPRITE_SHEETS[t.kind];
   const moved = t.rx !== undefined && (t.x !== t.rx || t.y !== t.ry);
   t.rx = t.x; t.ry = t.y;
@@ -229,8 +234,8 @@ function spriteFor(t, now) {
   const row = a.row + (sheet.angles > 1 ? angle : 0); // one-angle sheets store a single side view
   return [IMG['sheet_' + t.kind], frame * fw, row * fh, fw, fh, sheet.mirror?.includes(angle)];
 }
-function text(s, x, y, size, color, align = 'center') {
-  ctx.font = `${size}px Impact, "Arial Black", sans-serif`; ctx.textAlign = align;
+function text(s, x, y, size, color, align = 'center', font = 'Impact, "Arial Black", sans-serif') {
+  ctx.font = `${size}px ${font}`; ctx.textAlign = align;
   ctx.fillStyle = '#000'; ctx.fillText(s, x + 1, y + 1); ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 
@@ -244,7 +249,7 @@ function drawSky(h) {
 
 let shotAt = -99, flashOn = false;
 function render(now) {
-  ctx.imageSmoothingEnabled = false;
+  ctx = viewCtx; ctx.imageSmoothingEnabled = false;
   drawSky(HALF);
 
   // floor: one pattern-filled row per scanline, pattern transformed into world space
@@ -298,27 +303,15 @@ function render(now) {
 
   if (P.hurt > 0) { ctx.fillStyle = `rgba(255,0,0,${P.hurt * 0.6})`; ctx.fillRect(0, 0, W, VH); }
   if (P.glow > 0) { ctx.fillStyle = `rgba(255,255,0,${P.glow * 0.5})`; ctx.fillRect(0, 0, W, VH); }
-  text(`HORSES ${P.kills}/${P.total}`, 4, 12, 10, '#ff4', 'left');
+  text(`HORSES ${P.kills}/${P.total}`, 4, 12, 9, '#ff4', 'left', '"Comic Sans MS", "Comic Sans", cursive');
 
-  // HUD: bark slab with stretched Kenney sliders
-  ctx.fillStyle = hudPat; ctx.fillRect(0, VH, W, H - VH);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, VH, W, H - VH);
-  ctx.fillStyle = '#1a0d05'; ctx.fillRect(0, VH, W, 2);
-  let near = 99;
-  for (const t of things) if (isHorse(t) && t.state !== 'dead') near = Math.min(near, Math.hypot(t.x - P.x, t.y - P.y));
-  const bar = (img, label, value, frac, x) => {
-    text(label, x, VH + 13, 10, '#fd3', 'left'); text(String(value), x + 90, VH + 13, 12, '#fff', 'right');
-    ctx.drawImage(img, x, VH + 19, Math.max(6, 90 * Math.min(1, frac)), 10);
-  };
-  bar(IMG.barRed, 'HEALTH', Math.ceil(P.hp), P.hp / 100, 8);
-  bar(IMG.barYellow, 'SHELLS', P.ammo, P.ammo / 50, 115);
-  bar(IMG.barGreen, 'HORSE SENSE', near < 99 ? '!'.repeat(Math.max(0, Math.ceil(3 - near / 4))) : '-', Math.max(0, 1 - near / 12), 222);
+  ctx = screenCtx; drawScreen(now); // bark frame, bars, slots around the view (ui.js)
 }
 
-function overlay(title, lines, color) {
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
-  text(title, W / 2, 70, 30, color);
-  lines.forEach((l, i) => text(l, W / 2, 100 + i * 14, 10, '#fff'));
+function overlay(title, lines, color, gif) {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(VX, VY, W, VH);
+  if (!gif) text(title, VX + W / 2, 70, 28, color); // the title screen shows the animated gif (#bigtitle) instead of text
+  lines.forEach((l, i) => text(l, VX + W / 2, (gif ? 112 : 98) + i * 13, 9, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
 }
 
 // ---------- loop + input ----------
@@ -326,9 +319,10 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   if (mode === 'play') update(dt);
-  if (mode === 'title') { ctx.imageSmoothingEnabled = false; drawSky(H); }
+  if (mode === 'title') { ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH); ctx = screenCtx; drawScreen(now / 1000); }
   else render(now / 1000);
-  if (mode === 'title') overlay('EVIL HORSE GAME', ['the horses have gone wrong.', 'WASD move  -  mouse / arrows turn  -  click / space shoot', 'walk into the EXIT wall to escape', '', 'CLICK TO START'], '#f22');
+  bigtitle.style.display = mode === 'title' ? 'block' : 'none';
+  if (mode === 'title') overlay('EVIL HORSE GAME', ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START'], '#f22', true);
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
   if (mode === 'win') overlay('YOU ESCAPED', [`horses put down: ${P.kills} of ${P.total}`, 'click to play again'], '#4f4');
@@ -349,10 +343,12 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space' |
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); text('loading...', W / 2, H / 2, 12, '#fff');
+const bigtitle = document.getElementById('bigtitle');
+fitScreen(); addEventListener('resize', fitScreen); // ui.js: canvas pixels = displayed pixels
+ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, SH / 2, 12, '#fff');
 loaded.then(() => {
-  floorPat = ctx.createPattern(IMG.floor, 'repeat');
-  hudPat = ctx.createPattern(IMG.hud, 'repeat');
+  floorPat = viewCtx.createPattern(IMG.floor, 'repeat');
+  buildUI(); // ui.js
   reset();
   requestAnimationFrame(frame);
 });

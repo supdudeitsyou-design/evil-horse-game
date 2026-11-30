@@ -6,13 +6,23 @@
 <title>Evil Horse Game</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  canvas { width: min(100vw, 160vh); aspect-ratio: 320 / 200; image-rendering: pixelated; cursor: crosshair; }
+  /* the canvas is drawn at display resolution (ui.js); only the 3D view inside it is chunky */
+  #screen { position: relative; width: min(100vw, 160vh); aspect-ratio: 320 / 200; }
+  #game { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #screen img { position: absolute; pointer-events: none; }
+  #logo { left: 0.4%; top: 2%; width: 16%; height: 24%; }          /* stretched tall into the left panel, on purpose */
+  #bigtitle { left: 29%; top: 7%; width: 51%; display: none; }
 </style>
 </head>
 <body>
-<canvas id="game" width="320" height="200"></canvas>
+<div id="screen">
+  <canvas id="game" width="320" height="200"></canvas>
+  <img id="logo" src="assets/ui/title.gif" alt="evil horse game">
+  <img id="bigtitle" src="assets/ui/title.gif" alt="evil horse game">
+</div>
 <script src="level.js"></script>
 <script src="assets/sprites/sprites.js"></script>
+<script src="ui.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

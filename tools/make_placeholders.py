@@ -1,4 +1,4 @@
-"""Crappy placeholder sprites (pickups, fireball, exit sign) until real ones are found.
+"""Crappy placeholder sprites (pickups, exit sign) until real ones are found.
 Run: python tools/make_placeholders.py   (writes assets/sprites/*.png and logs them in CREDITS.md)"""
 import json, os, random
 from PIL import Image, ImageDraw
@@ -31,10 +31,7 @@ for x in (6, 13, 20):
     d.rectangle((x, 12, x + 5, 26), fill=(190, 20, 20, 255), outline=(0, 0, 0, 255))
     d.rectangle((x, 26, x + 5, 30), fill=(200, 170, 60, 255), outline=(0, 0, 0, 255))
 save("ammo.png", a, [])
-f = Image.new("RGBA", (24, 24), (0, 0, 0, 0)); d = ImageDraw.Draw(f)
-for r, c in ((11, (200, 40, 0, 255)), (8, (255, 140, 0, 255)), (4, (255, 240, 120, 255))):
-    d.ellipse(wobble([(12 - r, 12 - r), (12 + r, 12 + r)], 1), fill=c)
-save("fireball.png", f, [])
+# the thrown fireball is now the Fireball bottle strip, made by tools/make_bottle.py
 
 # exit wall: bark with EXIT scrawled on it
 e = tex("bark/bark_willow.jpg", (64, 64)).convert("RGBA"); d = ImageDraw.Draw(e)
