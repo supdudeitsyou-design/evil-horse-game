@@ -32,6 +32,12 @@
   #intro .prompt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f22;
                    font-size: calc(var(--u) * 4); text-shadow: 2px 2px 0 #000; animation: intropulse 1.2s ease-in-out infinite; }
   @keyframes intropulse { 50% { opacity: 0.35; } }
+  #intro .skip { position: absolute; right: 2.5%; bottom: 3.5%; display: none; padding: 0.35em 0.9em; cursor: pointer;
+                 font: bold calc(var(--u) * 1.8) "Comic Sans MS", "Comic Sans", cursive; color: #ffe7a0; background: rgba(0,0,0,0.55);
+                 border: 2px solid #a33; border-radius: 4px; opacity: 0.75; }
+  #intro .skip.on { display: block; }
+  #intro .skip:hover { opacity: 1; background: #7a1010; }
+  #intro .clock { position: absolute; left: 1%; top: 1%; color: #0f0; font: calc(var(--u) * 1.6) monospace; }
 </style>
 </head>
 <body>
@@ -46,6 +52,7 @@
 <script src="assets/sprites/sprites.js"></script>
 <script src="ui.js"></script>
 <script src="game.js"></script>
+<script src="music.js"></script>
 <script src="intro.js"></script>
 </body>
 </html>

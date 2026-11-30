@@ -1,7 +1,9 @@
 // The opening cutscene, played on boot before the title screen. Morty reads his story over the evil sky,
 // then as he laughs the flaming title falls down the screen and lands, with a thud and smoke, exactly where
-// the title screen shows it, so the cutscene fades straight into the title. Click or press a key to skip.
+// the title screen shows it, so the cutscene fades straight into the title. The music (music.js) builds quietly
+// under "Morty the horse slayer" and drops as the title lands. The SKIP button, Esc, Enter or Space skips.
 // Browsers won't play sound until the page is clicked, so it opens on a "click to begin" prompt.
+// Add ?introtime to the address to see the recording's clock in the corner, for re-timing the lines.
 (() => {
   // the recording starts late and ends with talking that cuts off, so only this window of it is played
   const CLIP = { file: 'assets/audio/intro.mp3', from: 5.15, to: 22.6 };
@@ -10,28 +12,34 @@
     [5.3, 7.6, 'My name is Morty Shapiro.'],
     [8.05, 11.3, "I'm an ex-IDF soldier turned Jewish horse farmer."],
     [11.65, 15.3, 'But due to the evil left, my horses have turned evil.'],
-    [15.6, 17.5, 'Using my IDF skills, I have become...'],
-    [17.5, 19.5, 'MORTY THE HORSE SLAYER', 'big'],
+    [15.6, 17.85, 'Using my IDF skills, I have become...'],
+    [17.85, 20.15, 'MORTY THE HORSE SLAYER', 'big'],
   ];
-  const LAUGH = 19.5;          // the line ends and the laugh starts: the title starts to fall
-  const FALL = 0.55;           // seconds to fall
-  const OUT = 23.1, FADE = 0.9; // when the cutscene fades into the title screen, and how long that takes
+  const BUILD = 17.85;         // the music starts, quietly, on "Morty the horse slayer"
+  const LAUGH = 20.15;         // the line ends and the laugh starts: the title starts to fall
+  const FALL = 0.55;           // seconds to fall; the beat drops as it lands
+  const OUT = 23.3, FADE = 0.9; // when the cutscene fades into the title screen, and how long that takes
 
   const screen = document.getElementById('screen');
   const root = document.createElement('div');
   root.id = 'intro';
   root.innerHTML = `<div class="sky"></div><canvas class="smoke"></canvas>
-    <img class="drop" src="assets/ui/title.gif" alt=""><div class="sub"></div><div class="prompt">CLICK TO BEGIN</div>`;
+    <img class="drop" src="assets/ui/title.gif" alt=""><div class="sub"></div><div class="prompt">CLICK TO BEGIN</div>
+    <button class="skip" type="button">SKIP &#9658;&#9658;</button><div class="clock"></div>`;
   screen.appendChild(root);
   const sky = root.querySelector('.sky'), smokeCv = root.querySelector('.smoke'), sctx = smokeCv.getContext('2d');
   const drop = root.querySelector('.drop'), sub = root.querySelector('.sub'), prompt = root.querySelector('.prompt');
+  const skipBtn = root.querySelector('.skip'), clockEl = root.querySelector('.clock');
+  const showClock = /introtime/.test(location.search);
   window.introOn = true;       // game.js hides its own title gif while this runs
 
   const audioData = fetch(CLIP.file).then(r => r.arrayBuffer()).catch(() => null); // fetched now so the click starts at once
   let state = 'wait', t0 = 0, useAC = false, src = null, lineNo = -1, landed = false, ending = -1, puffs = [];
 
-  const now = () => useAC ? CLIP.from + AC.currentTime - t0 : CLIP.from + performance.now() / 1000 - t0;
-  const fire = s => s.replace(/\bevil\b/g, '<img class="evil" src="assets/ui/evil.gif" alt="evil">');
+  // where in the recording you are hearing right now: the audio clock, less the time sound takes to reach the
+  // speakers (large on Bluetooth headphones), so the pictures don't run ahead of the voice
+  const lag = () => (AC && (AC.outputLatency || AC.baseLatency)) || 0;
+  const now = () => useAC ? CLIP.from + AC.currentTime - t0 - lag() : CLIP.from + performance.now() / 1000 - t0;  const fire = s => s.replace(/\bevil\b/g, '<img class="evil" src="assets/ui/evil.gif" alt="evil">');
 
   async function begin() {
     state = 'loading'; prompt.textContent = '...';
@@ -44,8 +52,9 @@
       g.gain.setValueAtTime(1, at + len - 0.3); g.gain.linearRampToValueAtTime(0, at + len); // soften the cut after the laugh
       src.connect(g); g.connect(AC.destination); src.start(at, CLIP.from, len);
       useAC = true; t0 = at;
+      Music.start(at + BUILD - CLIP.from, at + LAUGH + FALL - CLIP.from); // music.js
     } else t0 = performance.now() / 1000;               // no sound: run the pictures on the clock
-    state = 'play'; prompt.remove(); sky.classList.add('on');
+    state = 'play'; prompt.remove(); sky.classList.add('on'); skipBtn.classList.add('on');
     requestAnimationFrame(tick);
   }
 
@@ -78,6 +87,7 @@
   function tick(ms) {
     const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms;
     const t = now();
+    if (showClock) clockEl.textContent = t.toFixed(2);
 
     // subtitles
     const i = LINES.findIndex(([a, b]) => t >= a && t < b);
@@ -126,10 +136,12 @@
     setTimeout(() => { state = 'done'; try { src?.stop(); } catch {} root.remove(); }, secs * 1000 + 50);
   }
 
-  function skip() { try { src?.stop(); } catch {} finish(0.3); }
-  root.addEventListener('mousedown', e => { e.stopPropagation(); if (state === 'wait') begin(); else if (state === 'play') skip(); });
+  function skip() { if (state !== 'play' || ending >= 0) return; try { src?.stop(); } catch {} Music.dropNow(); finish(0.3); }
+  root.addEventListener('mousedown', e => { e.stopPropagation(); if (state === 'wait') begin(); });
+  skipBtn.addEventListener('mousedown', e => { e.stopPropagation(); skip(); });
   addEventListener('keydown', e => {
-    if (state === 'wait' && (e.code === 'Space' || e.code === 'Enter')) begin();
-    else if (state === 'play' && ending < 0) skip();
+    const go = e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape';
+    if (state === 'wait' && go) begin();
+    else if (go) skip();
   });
 })();
