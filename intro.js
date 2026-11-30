@@ -6,19 +6,20 @@
 // Add ?introtime to the address to see the recording's clock in the corner, for re-timing the lines.
 (() => {
   // the recording starts late and ends with talking that cuts off, so only this window of it is played
-  const CLIP = { file: 'assets/audio/intro.mp3', from: 5.15, to: 22.6 };
+  // (the laugh is at 23.6-24.45; the talking that cuts off starts after the silent gap at 24.5)
+  const CLIP = { file: 'assets/audio/intro.mp3', from: 5.15, to: 24.5 };
   // subtitles: [from, to, text, style], in seconds of the recording; "evil" is drawn as the fire-lettered evil.gif
   const LINES = [
     [5.3, 7.6, 'My name is Morty Shapiro.'],
     [8.05, 11.3, "I'm an ex-IDF soldier turned Jewish horse farmer."],
-    [11.65, 15.3, 'But due to the evil left, my horses have turned evil.'],
-    [15.6, 17.85, 'Using my IDF skills, I have become...'],
-    [17.85, 20.15, 'MORTY THE HORSE SLAYER', 'big'],
+    [11.65, 17.1, 'But due to the evil left, my horses have turned evil.'], // he pauses before "turned evil"
+    [17.25, 19.55, 'Using my IDF skills, I have become...'],
+    [19.55, 22.6, 'MORTY THE HORSE SLAYER', 'big'],
   ];
-  const BUILD = 17.85;         // the music starts, quietly, on "Morty the horse slayer"
-  const LAUGH = 20.15;         // the line ends and the laugh starts: the title starts to fall
-  const FALL = 0.55;           // seconds to fall; the beat drops as it lands
-  const OUT = 23.3, FADE = 0.9; // when the cutscene fades into the title screen, and how long that takes
+  const BUILD = 19.55;         // the music starts, quietly, on "Morty the horse slayer"
+  const LAUGH = 23.6;          // the laugh: the title lands on it and the beat drops
+  const FALL = 0.55;           // seconds to fall
+  const OUT = 25.2, FADE = 0.9; // when the cutscene fades into the title screen, and how long that takes
 
   const screen = document.getElementById('screen');
   const root = document.createElement('div');
@@ -52,7 +53,7 @@
       g.gain.setValueAtTime(1, at + len - 0.3); g.gain.linearRampToValueAtTime(0, at + len); // soften the cut after the laugh
       src.connect(g); g.connect(AC.destination); src.start(at, CLIP.from, len);
       useAC = true; t0 = at;
-      Music.start(at + BUILD - CLIP.from, at + LAUGH + FALL - CLIP.from); // music.js
+      Music.start(at + BUILD - CLIP.from, at + LAUGH - CLIP.from); // music.js
     } else t0 = performance.now() / 1000;               // no sound: run the pictures on the clock
     state = 'play'; prompt.remove(); sky.classList.add('on'); skipBtn.classList.add('on');
     requestAnimationFrame(tick);
@@ -97,13 +98,13 @@
     }
 
     // the title falls (speeding up like it's dropped), lands, squashes and settles
-    const p = (t - LAUGH) / FALL;
+    const p = (t - LAUGH + FALL) / FALL;                  // starts falling FALL seconds before the laugh
     if (p >= 0) {
       drop.style.visibility = 'visible';
       if (p < 1) drop.style.transform = `translateY(${(p * p - 1) * 170}%)`;
       else {
         if (!landed) land();
-        const s = t - LAUGH - FALL, squash = s < 0.35 ? Math.sin(s / 0.35 * Math.PI) * Math.exp(-s * 6) * 0.22 : 0;
+        const s = t - LAUGH, squash = s < 0.35 ? Math.sin(s / 0.35 * Math.PI) * Math.exp(-s * 6) * 0.22 : 0;
         drop.style.transform = `scale(${1 + squash * 0.5}, ${1 - squash})`;
         const shake = s < 0.6 ? (1 - s / 0.6) * screen.clientWidth * 0.012 : 0; // the whole screen jolts
         root.style.transform = shake ? `translate(${(Math.random() - 0.5) * 2 * shake}px, ${(Math.random() - 0.5) * 2 * shake}px)` : '';
