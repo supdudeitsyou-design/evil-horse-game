@@ -124,6 +124,24 @@ function bossBarAndMessages(g, now) {
   }
 }
 
+// Minimap (top-right of the view, M toggles). Walls are cached per map; only awake horses show, so you still have to find the sleepers.
+let miniOn = true, miniKey = null, miniImg = null;
+addEventListener('keydown', e => { if (e.code === 'KeyM') miniOn = !miniOn; });
+function minimap(g) {
+  if (!miniOn || mode !== 'play' || !map) return;
+  const w = map[0].length, h = map.length, s = Math.min(70 / w, 88 / h), mw = w * s, mh = h * s, x0 = VX + W - mw - 4, y0 = VY + 4;
+  const key = map.length + ':' + levelNo + ':' + P.gateOpen;
+  if (key !== miniKey) {                                                                                  // redraw the cached walls when the level or gate changes
+    miniKey = key; miniImg = document.createElement('canvas'); miniImg.width = Math.ceil(mw); miniImg.height = Math.ceil(mh);
+    const m = miniImg.getContext('2d');
+    map.forEach((r, y) => r.forEach((c, x) => { if (c in SOLID) { m.fillStyle = c === 'X' ? '#2e2' : c === 'G' ? '#fc2' : '#8a6a50'; m.fillRect(x * s, y * s, Math.ceil(s), Math.ceil(s)); } }));
+  }
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x0 - 1, y0 - 1, mw + 2, mh + 2); g.drawImage(miniImg, x0, y0);
+  const dot = (x, y, c, r) => { g.fillStyle = c; g.fillRect(x0 + x * s - r / 2, y0 + y * s - r / 2, r, r); };
+  for (const t of things) if (!t.gone && ((isEnemy(t) && t.state === 'chase') || t.kind === 'ibiza')) dot(t.x, t.y, t.kind === 'ibiza' ? '#6ff' : t.kind === 'boss' ? '#f0f' : '#f33', t.kind === 'boss' ? 3 : 1.6);
+  dot(P.x, P.y, '#ff0', 2.4); g.strokeStyle = '#ff0'; g.beginPath(); g.moveTo(x0 + P.x * s, y0 + P.y * s); g.lineTo(x0 + (P.x + P.dx * 2.5) * s, y0 + (P.y + P.dy * 2.5) * s); g.stroke();
+}
+
 // The Evil Token: a deliberately crappy animation. Stepped (low frame rate) pop-in, jittery shaking and spinning, flashing backdrop,
 // confetti, then it slides in a straight line to the token counter. EVIL is the fire-lettered gif, TOKEN is plain text.
 function tokenShow(g, now) {
@@ -183,7 +201,7 @@ function drawScreen(now) {
   } else {                                                         // the horse trots in place
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
-  bossBarAndMessages(g, clock()); tokenShow(g, clock());
+  bossBarAndMessages(g, clock()); minimap(g); tokenShow(g, clock());
   for (const [x, y, ph] of EYES) {                                 // eyes in the dark, pulsing and blinking
     if ((now * 0.35 + ph) % 1 > 0.93) continue;
     const a = 0.55 + 0.45 * Math.sin(now * 1.7 + ph * 2);

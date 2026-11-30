@@ -99,6 +99,7 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'Z') bossSpawn = at;
     else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.8 }); // size = drawn height only
     else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.8 });
+    else if (c === 'g') things.push({ ...at, kind: 'greenhorse', hp: 3, size: 1.6 }); // green horse: level 3 only
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 20, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
@@ -188,7 +189,36 @@ const WAVE_TYPES = {
   bosses: { kind: 'boss', n: 2, hp: 500, size: 3.4, label: 'THE TWO BOSS HORSES' },
 };
 const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green'], ['horse', 'fire', 'mini', 'green', 'bosses']];
-const BOSS_HP = [900, 2000, 5000];                   // each boss is tougher than the last; the final one has a huge pile
+const BOSS_HP = [2500, 6500, 15000];                 // each boss is tougher than the last; the final one has a huge pile
+const WAVE_SCALE = [1.5, 2, 2.5];                    // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
+// Boss attacks, per level: each is a short warning (the boss flickers and stands still), then it lands. Dodge by moving.
+const BOSS_ATTACKS = [['fan', 'charge'], ['fan', 'charge', 'stomp'], ['fan', 'charge', 'stomp', 'ring']];
+const ATTACK_WARN = { fan: 0.7, charge: 0.9, stomp: 1.0, ring: 1.1 };
+function fireball(t, a) { things.push({ kind: 'fireball', x: t.x, y: t.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, size: 0.42, z: 0.3 }); }
+function bossAttack(t, dt, d) { // returns true while an attack has the boss busy (he doesn't chase or bite)
+  if (t.atk) {
+    const k = t.atk.kind; t.atk.t += dt; t.warn = t.atk.t < ATTACK_WARN[k];
+    if (t.warn) return true;
+    if (!t.atk.done) {                                                              // the moment it lands
+      t.atk.done = true; const a = Math.atan2(P.y - t.y, P.x - t.x);
+      if (k === 'fan') for (let i = -2 - levelNo; i <= 2 + levelNo; i++) fireball(t, a + i * 0.2);
+      if (k === 'ring') for (let i = 0; i < 20; i++) fireball(t, i * 6.283 / 20);
+      if (k === 'stomp') { sfx('die'); if (d < 6 + t.sz * 0.2) damage(t.dmg * 0.6); }
+      if (k === 'charge') { t.atk.vx = Math.cos(a) * 9; t.atk.vy = Math.sin(a) * 9; t.atk.hit = false; }
+      if (k !== 'charge') sfx('spit', 1);
+    }
+    if (k === 'charge' && t.atk.t < ATTACK_WARN.charge + 0.8) {                     // a straight, fast dash
+      if (move(t, t.atk.vx * dt, t.atk.vy * dt, 0.4)) t.atk.t = 99;
+      if (!t.atk.hit && d < Math.min(t.sz * 0.48, 3.6) + 0.5) { t.atk.hit = true; damage(t.dmg); sfx('neigh', 1); }
+      return true;
+    }
+    if (k === 'charge' || t.atk.t > ATTACK_WARN[k] + 0.4) { t.atk = null; t.atkCd = 2.5 + Math.random() * 2; t.warn = false; return false; }
+    return true;
+  }
+  t.atkCd = (t.atkCd ?? 3) - dt;
+  if (t.atkCd <= 0 && d > 3) { const list = BOSS_ATTACKS[levelNo]; t.atk = { kind: list[Math.floor(Math.random() * list.length)], t: 0 }; }
+  return false;
+}
 function summonWave(boss, w) {
   const type = WAVE_TYPES[LEVEL_WAVES[levelNo][w]];
   sfx('die');
@@ -199,12 +229,12 @@ function summonWave(boss, w) {
     }
     return [boss.x, boss.y];
   };
-  for (let i = 0; i < type.n; i++) {
+  for (let i = 0; i < (type.kind === 'boss' ? levelNo : Math.round(type.n * WAVE_SCALE[levelNo])); i++) {
     const [x, y] = spot();
     if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 35, hp: type.hp, maxhp: type.hp, minion: true, beam: BEAM_SECS, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
     else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, beam: BEAM_SECS, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
   }
-  for (let i = 0; i < levelNo + 2; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }   // more ammo on the harder fights
+  for (let i = 0; i < levelNo * 2 + 3; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }   // more ammo on the harder fights
 }
 function bfsPath(a, b) { // shortest walkable route between two things, as a list of [x,y] cells (the boss is too big to cut corners)
   const w = map[0].length, h = map.length, sx = Math.floor(a.x), sy = Math.floor(a.y), gx = Math.floor(b.x), gy = Math.floor(b.y);
@@ -228,6 +258,7 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
   if (t.phase > 0) { const was = t.phase; t.phase -= dt; if (was > BEAM_AT && t.phase <= BEAM_AT) summonWave(t, t.waves - 1); return; } // stage break: frozen
   t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = t.sz + 0.15 * Math.sin(clock() * 1.4);
   if (t.sprite === 'bossFace') t.z = 0.5 + 0.12 * Math.sin(clock() * 1.1);         // the face hovers
+  if (!t.minion && bossAttack(t, dt, d)) return;
   if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
   const next = t.path && t.path.length > 1 ? t.path[1] : null, tx = next ? next[0] + 0.5 : P.x, ty = next ? next[1] + 0.5 : P.y;
   const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1;
@@ -412,6 +443,7 @@ function render(now) {
     const [img, sx, sy, sw, sh, flip] = spriteFor(t, now), h = t.size * VH / ty, w = h * sw / sh;
     const top = HALF + HALF / ty - h - (t.z || 0) * VH / ty, left = (W / 2) * (1 + tx / ty) - w / 2;
     if (t.phase > 0 && Math.floor(now * 12) % 2) ctx.globalAlpha = 0.25;            // a boss between stages flashes
+    else if (t.warn && Math.floor(now * 16) % 2) ctx.globalAlpha = 0.55;            // an attack is winding up
     for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + w); x++) {
       const col = Math.floor((x - left) * sw / w);
       if (ty < zbuf[x]) ctx.drawImage(img, sx + (flip ? sw - 1 - col : col), sy, 1, sh, x, top, 1, h);
