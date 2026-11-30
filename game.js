@@ -28,7 +28,7 @@ const SRC = {
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
 for (const l of LEVELS) {                            // per-level wall and floor textures, keyed by path
-  for (const [c, p] of Object.entries(l.walls || {})) { const k = Math.min(4, l.tile?.[c] || 1); if (!SRC[p] || SRC[p][1] < 64 * k) SRC[p] = [p, 64 * k, 64 * k]; }
+  for (const [c, spec] of Object.entries(l.walls || {})) { const p = spec.split('|')[0], k = Math.min(4, l.tile?.[c] || 1); if (!SRC[p] || SRC[p][1] < 64 * k) SRC[p] = [p, 64 * k, 64 * k]; }
   for (const p of [l.floor, ...Object.values(l.floors || {})]) if (p) { const f = p.split('|')[0]; SRC[f] = SRC[f] || [f, 64, 64]; }
 }
 
@@ -42,6 +42,18 @@ function missing(w, h) { // magenta checker if a file fails to load
   for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = (x + y) % 16 ? '#f0f' : '#000'; g.fillRect(x, y, 8, 8); }
   return c;
 }
+function wallDeco(spec) { // a wall texture with something painted on it: 'windows' = one lit, four-pane window per cell
+  const [path, deco] = spec.split('|'), src = IMG[path], c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d'), u = c.width / 64; g.drawImage(src, 0, 0);
+  if (deco === 'windows') {
+    g.fillStyle = '#3a2412'; g.fillRect(18 * u, 14 * u, 28 * u, 30 * u);                       // frame
+    const glow = g.createLinearGradient(0, 17 * u, 0, 41 * u); glow.addColorStop(0, '#ffd780'); glow.addColorStop(1, '#d9822b');
+    g.fillStyle = glow; g.fillRect(21 * u, 17 * u, 22 * u, 24 * u);                              // warm light inside
+    g.fillStyle = '#3a2412'; g.fillRect(31 * u, 17 * u, 2 * u, 24 * u); g.fillRect(21 * u, 28 * u, 22 * u, 2 * u);   // glazing bars
+    g.fillStyle = '#2a1a0c'; g.fillRect(16 * u, 44 * u, 32 * u, 3 * u);                         // sill
+  }
+  return c;
+}
 function makeProps() { // streetlight, wheelie bin and hay bale sprites, drawn here rather than loaded
   const mk = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; };
   IMG.lamp = mk(48, 200, g => {
@@ -53,6 +65,48 @@ function makeProps() { // streetlight, wheelie bin and hay bale sprites, drawn h
   IMG.bin = mk(40, 56, g => {
     g.fillStyle = '#1d4a24'; g.fillRect(4, 10, 32, 42); g.fillStyle = '#16381b'; g.fillRect(2, 6, 36, 6); g.fillStyle = '#2b6a34'; g.fillRect(6, 14, 4, 34);
     g.fillStyle = '#111'; g.beginPath(); g.arc(9, 52, 4, 0, 7); g.arc(31, 52, 4, 0, 7); g.fill();
+  });
+  IMG.barrel = mk(40, 54, g => {
+    g.fillStyle = '#6b3f1d'; g.beginPath(); g.ellipse(20, 27, 17, 26, 0, 0, 7); g.fill(); g.fillStyle = '#7d4c25'; g.fillRect(6, 3, 28, 48);
+    g.fillStyle = '#8f5a2e'; g.fillRect(10, 3, 5, 48); g.fillStyle = '#3b3b3b'; for (const y of [8, 24, 42]) g.fillRect(4, y, 32, 3);
+  });
+  IMG.scarecrow = mk(64, 120, g => {
+    g.fillStyle = '#5a3a1a'; g.fillRect(30, 20, 5, 100); g.fillRect(4, 44, 56, 5);                // post and crossbar
+    g.fillStyle = '#8a1e1e'; g.fillRect(18, 40, 28, 34); g.fillStyle = '#5c1010'; for (let i = 18; i < 46; i += 7) g.fillRect(i, 40, 2, 34); for (let j = 44; j < 74; j += 8) g.fillRect(18, j, 28, 2); // plaid shirt
+    g.fillStyle = '#d8b84a'; for (const [x, y] of [[4, 48], [58, 48], [22, 74], [40, 74]]) g.fillRect(x - 2, y, 4, 8);   // straw tufts
+    g.fillStyle = '#c9ad7a'; g.beginPath(); g.arc(32, 28, 11, 0, 7); g.fill();                    // sack head
+    g.fillStyle = '#111'; g.fillRect(27, 25, 3, 3); g.fillRect(35, 25, 3, 3); g.fillRect(27, 33, 11, 2);
+    g.fillStyle = '#3d2a14'; g.fillRect(17, 16, 30, 4); g.fillRect(23, 6, 18, 11);                // hat
+  });
+  IMG.pumpkin = mk(44, 32, g => {
+    g.fillStyle = '#d9661a'; g.beginPath(); g.ellipse(22, 19, 20, 13, 0, 0, 7); g.fill();
+    g.strokeStyle = '#a3470d'; g.lineWidth = 2; for (const x of [12, 22, 32]) { g.beginPath(); g.ellipse(x, 19, 6, 12, 0, 0, 7); g.stroke(); }
+    g.fillStyle = '#3f6b1f'; g.fillRect(20, 2, 4, 7);
+  });
+  IMG.fire = mk(56, 56, g => {
+    const glow = g.createRadialGradient(28, 36, 0, 28, 36, 28); glow.addColorStop(0, 'rgba(255,170,60,0.9)'); glow.addColorStop(1, 'rgba(255,90,0,0)');
+    g.fillStyle = glow; g.fillRect(0, 8, 56, 48);
+    g.fillStyle = '#4a2c14'; g.save(); g.translate(28, 49); g.rotate(0.35); g.fillRect(-22, -3, 44, 6); g.rotate(-0.7); g.fillRect(-22, -3, 44, 6); g.restore();
+    for (const [c, w, h] of [['#ff5a00', 16, 30], ['#ffb000', 10, 22], ['#fff0a0', 5, 12]]) {
+      g.fillStyle = c; g.beginPath(); g.moveTo(28 - w, 48); g.quadraticCurveTo(28 - w, 48 - h * 0.6, 28, 48 - h); g.quadraticCurveTo(28 + w, 48 - h * 0.6, 28 + w, 48); g.fill();
+    }
+  });
+  IMG.log = mk(96, 30, g => {
+    g.fillStyle = g.createPattern(IMG['assets/textures/forest/moss_wood.jpg'] || IMG.bark, 'repeat'); g.fillRect(8, 4, 82, 24);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(8, 22, 82, 6); g.fillStyle = '#c9a36b'; g.beginPath(); g.ellipse(10, 16, 7, 12, 0, 0, 7); g.fill();
+    g.strokeStyle = '#8a6a3a'; g.lineWidth = 1.5; for (const r of [3, 6, 9]) { g.beginPath(); g.ellipse(10, 16, r * 0.6, r, 0, 0, 7); g.stroke(); }
+  });
+  IMG.stump = mk(48, 36, g => {
+    g.fillStyle = g.createPattern(IMG.bark, 'repeat'); g.fillRect(6, 10, 36, 26); g.beginPath(); g.moveTo(2, 36); g.lineTo(8, 26); g.lineTo(8, 36); g.moveTo(46, 36); g.lineTo(40, 26); g.lineTo(40, 36); g.fill();
+    g.fillStyle = '#c9a36b'; g.beginPath(); g.ellipse(24, 10, 18, 7, 0, 0, 7); g.fill();
+    g.strokeStyle = '#8a6a3a'; for (const r of [5, 10, 15]) { g.beginPath(); g.ellipse(24, 10, r, r * 0.38, 0, 0, 7); g.stroke(); }
+  });
+  IMG.mushrooms = mk(48, 34, g => {
+    for (const [x, y, r] of [[14, 16, 10], [32, 12, 13], [41, 22, 6]]) {
+      g.fillStyle = '#efe6d2'; g.fillRect(x - r * 0.25, y, r * 0.5, 34 - y);
+      g.fillStyle = '#c4161c'; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#fff'; for (const [dx, dy] of [[-0.4, -0.25], [0.2, -0.4], [0.45, -0.1]]) g.fillRect(x + dx * r, y + dy * r, 2, 2);
+    }
   });
   IMG.bale = mk(64, 46, g => {
     g.fillStyle = g.createPattern(IMG['assets/textures/farm/reed_roof_04.jpg'] || IMG.floor, 'repeat'); g.beginPath(); g.ellipse(32, 23, 31, 22, 0, 0, 7); g.fill();
@@ -101,7 +155,7 @@ function initAudio() {
 let map, P, things, mode = 'title', levelNo = 0, tokens = 0, bossSpawn = null, tokenAt = -99, msg = null;
 let gunAt = -99; const GUN_SECS = 5;               // the shotgun's descent from the sky (freezes the game, like the token)
 const TOKEN_SECS = 4.2;                              // how long the Evil Token animation freezes the game
-const zbuf = new Float32Array(W);
+const zbuf = new Float32Array(W), HITS = 6, hitD = new Float32Array(W * HITS), hitTop = new Float32Array(W * HITS), hitN = new Uint8Array(W); // per column: every wall the view ray met
 const isHorse = t => t.kind === 'horse' || t.kind === 'firehorse' || t.kind === 'minihorse' || t.kind === 'greenhorse';
 const isEnemy = t => isHorse(t) || t.kind === 'boss';
 const clock = () => performance.now() / 1000;
@@ -127,10 +181,8 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 1, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });   // shotgun shells
-    else if (c === 'Y') things.push({ x: at.x + (Math.random() - 0.5) * 0.4, y: at.y + (Math.random() - 0.5) * 0.4, kind: 'prop', r: 0.38, sprite: 'tree' + (1 + Math.floor(Math.random() * 4)), size: 2.4 + Math.random() * 1.4 });  // a tree sprite
-    else if (c === 'L') things.push({ ...at, kind: 'prop', r: 0.12, sprite: 'lamp', size: 2.7, lamp: true });   // streetlight: lights the ground around it
-    else if (c === 'n') things.push({ ...at, kind: 'prop', r: 0.25, sprite: 'bin', size: 0.75 });              // wheelie bin
-    else if (c === 'o') things.push({ ...at, kind: 'prop', r: 0.45, sprite: 'bale', size: 0.95 });             // round hay bale
+    else if (c === 'Y') things.push({ x: at.x + (Math.random() - 0.5) * 0.4, y: at.y + (Math.random() - 0.5) * 0.4, kind: 'prop', r: 0.28, sprite: 'tree' + (1 + Math.floor(Math.random() * 4)), size: 2.4 + Math.random() * 1.4 });  // a tree sprite
+    else if (PROPS[c]) things.push({ ...at, kind: 'prop', ...PROPS[c] });
     else if (c === 'b') things.push({ ...at, kind: 'bullets', size: 0.3 });  // pistol bullets: much more common
     else if (c === 'I') things.push({ ...at, kind: 'ibiza', size: 0.6 });  // the Seat Ibiza: a totem of undying
     else return;
@@ -142,6 +194,19 @@ function reset(next) { // next: carry health and ammo into the next level
 }
 
 const blockedBy = (x, y) => { const c = map[Math.floor(y)]?.[Math.floor(x)]; return c === undefined ? '#' : (c in SOLID ? c : null); };
+// Scenery sprites (drawn in makeProps) that block walking. r: collision radius, size: drawn height, lamp: lights the ground around it.
+const PROPS = {
+  L: { sprite: 'lamp', r: 0.12, size: 2.7, lamp: true },     // streetlight
+  n: { sprite: 'bin', r: 0.25, size: 0.75 },                 // wheelie bin
+  o: { sprite: 'bale', r: 0.45, size: 0.95 },                // round hay bale
+  k: { sprite: 'barrel', r: 0.28, size: 0.7 },               // barrel
+  c: { sprite: 'scarecrow', r: 0.18, size: 1.7 },            // scarecrow
+  u: { sprite: 'pumpkin', r: 0.2, size: 0.38 },              // pumpkin
+  F: { sprite: 'fire', r: 0.35, size: 0.7, lamp: true },     // campfire
+  j: { sprite: 'log', r: 0.4, size: 0.45 },                  // fallen log
+  v: { sprite: 'stump', r: 0.28, size: 0.42 },               // tree stump
+  q: { sprite: 'mushrooms', r: 0.12, size: 0.32 },           // mushrooms
+};
 let trees = [];                                      // props (trees, streetlights, bins, bales): scenery sprites that block walking
 const hitTree = (x, y, r) => trees.some(t => (x - t.x) ** 2 + (y - t.y) ** 2 < (r + t.r) ** 2);
 function move(e, mx, my, r) { // slide along walls and trees; returns the wall char it bumped, if any
@@ -149,22 +214,28 @@ function move(e, mx, my, r) { // slide along walls and trees; returns the wall c
   const by = my && (blockedBy(e.x, e.y + my + Math.sign(my) * r) || hitTree(e.x, e.y + my, r)); if (!by) e.y += my;
   return bx || by;
 }
-function castRay(ox, oy, rx, ry) { // DDA; dist is along the ray in units of its length
+// DDA; dist is along the ray in units of its length. Walks on past each wall while more(hit, count) says so (low walls do not hide
+// what is behind them) and returns every wall it met, nearest first.
+function castRays(ox, oy, rx, ry, more) {
   let mx = Math.floor(ox), my = Math.floor(oy), side = 0;
   const ddx = Math.abs(1 / rx), ddy = Math.abs(1 / ry);
   const sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1;
   let sdx = (rx < 0 ? ox - mx : mx + 1 - ox) * ddx, sdy = (ry < 0 ? oy - my : my + 1 - oy) * ddy;
+  const hits = [];
   for (let i = 0; i < 64; i++) {
     if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
-    if (blockedBy(mx, my)) break;
+    const c = blockedBy(mx, my); if (!c && i < 63) continue;
+    const dist = side === 0 ? sdx - ddx : sdy - ddy, hit = side === 0 ? oy + dist * ry : ox + dist * rx;
+    hits.push({ dist, side, cell: c || '#', wallX: hit - Math.floor(hit), mx, my });
+    if (!more || !more(hits[hits.length - 1], hits.length)) break;
   }
-  const dist = side === 0 ? sdx - ddx : sdy - ddy;
-  const hit = side === 0 ? oy + dist * ry : ox + dist * rx;
-  return { dist, side, cell: blockedBy(mx, my) || '#', wallX: hit - Math.floor(hit), mx, my };
+  return hits;
 }
-function sees(a, b) {
+const wallH = c => LEVELS[levelNo].heights?.[c] ?? 1;
+function castRay(ox, oy, rx, ry, over = 0) { const h = castRays(ox, oy, rx, ry, h => wallH(h.cell) < over); return h[h.length - 1]; } // first wall at least `over` high
+function sees(a, b) {                                // eyes (and shots) pass over walls lower than 0.75: fences, stone walls, hedges
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-  return castRay(a.x, a.y, dx / d, dy / d).dist > d;
+  return castRay(a.x, a.y, dx / d, dy / d, 0.75).dist > d;
 }
 
 // ---------- gameplay ----------
@@ -317,7 +388,7 @@ function shoot() {
   const a0 = Math.atan2(P.dy, P.dx), dodged = new Map(), onceHit = new Set(); // dodged: mini horse -> did it jump this shot
   for (let i = 0; i < gun.pellets; i++) {
     const a = a0 + (Math.random() - 0.5) * gun.spread, rx = Math.cos(a), ry = Math.sin(a);
-    let best = null, bd = castRay(P.x, P.y, rx, ry).dist;
+    let best = null, bd = castRay(P.x, P.y, rx, ry, 0.75).dist;
     for (const t of things) {
       if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead' || t.phase > 0 || t.beam > 0 || t.hidden) continue;
       const ex = t.x - P.x, ey = t.y - P.y, along = ex * rx + ey * ry;
@@ -493,11 +564,20 @@ function render(now) {
   ctx.putImageData(floorImg, 0, HALF + 1);
 
   // walls
+  const LV = LEVELS[levelNo], maxMul = LV.maxMul ??= Math.max(1, ...Object.values(LV.heights || {}));
   for (let x = 0; x < W; x++) {
     const cam = 2 * x / W - 1, rx = P.dx + P.px * cam, ry = P.dy + P.py * cam;
-    const hit = castRay(P.x, P.y, rx, ry), tex = IMG[LEVELS[levelNo].walls?.[hit.cell] || SOLID[hit.cell]];
-    zbuf[x] = hit.dist;
-    const lh = VH / hit.dist, mul = LEVELS[levelNo].heights?.[hit.cell] ?? 1, top = HALF + lh / 2 - lh * mul;   // walls stand on the floor line and can be taller (skyscrapers) or shorter (fences) than 1
+    // keep looking past a wall while something behind it could still show above it; draw far to near
+    const topOf = h => HALF + VH / h.dist * (0.5 - wallH(h.cell)), hits = [];
+    let minTop = VH;                                                               // only walls that rise above everything in front of them get drawn
+    for (const h of castRays(P.x, P.y, rx, ry, (h, n) => n < 16 && wallH(h.cell) < maxMul && topOf(h) > 0
+      && h.mx > 0 && h.my > 0 && h.mx < map[0].length - 1 && h.my < map.length - 1))   // nothing to see past the map's edge
+      if (hits.length < HITS && topOf(h) < minTop) { hits.push(h); minTop = topOf(h); }
+    zbuf[x] = hits[0].dist; hitN[x] = hits.length;
+    for (let i = hits.length - 1; i >= 0; i--) {
+    const hit = hits[i], tex = IMG[LV.walls?.[hit.cell] || SOLID[hit.cell]];
+    const lh = VH / hit.dist, mul = wallH(hit.cell), top = HALF + lh / 2 - lh * mul;   // walls stand on the floor line and can be taller (skyscrapers) or shorter (fences) than 1
+    hitD[x * HITS + i] = hit.dist; hitTop[x * HITS + i] = top;
     const k = LEVELS[levelNo].tile?.[hit.cell] || 1, along = hit.side === 0 ? hit.my : hit.mx;   // k: the texture spans k cells across and k up
     let u = ((along % k) + hit.wallX) / k;
     if ((hit.side === 0 && rx > 0) || (hit.side === 1 && ry < 0)) u = 1 - u;
@@ -506,6 +586,7 @@ function render(now) {
       const part = Math.min(1, left); ctx.drawImage(tex, tx, tex.height * (1 - part), 1, tex.height * part, x, yb - lh * k * part, 1, lh * k * part); yb -= lh * k * part;
     }
     ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, hit.dist / 14 + hit.side * 0.15)})`; ctx.fillRect(x, top, 1, lh * mul);   // lighter fog so the textures read
+    }
   }
 
   // sprites, far to near, clipped per column against the wall depth
@@ -521,7 +602,10 @@ function render(now) {
     else if (t.warn && Math.floor(now * 16) % 2) ctx.globalAlpha = 0.55;            // an attack is winding up
     for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + w); x++) {
       const col = Math.floor((x - left) * sw / w);
-      if (ty < zbuf[x]) ctx.drawImage(img, sx + (flip ? sw - 1 - col : col), sy, 1, sh, x, top, 1, h);
+      let clip = VH;                                                               // a nearer low wall hides only the part of the sprite below its top
+      for (let i = 0; i < hitN[x]; i++) if (hitD[x * HITS + i] < ty) clip = Math.min(clip, hitTop[x * HITS + i]);
+      const vh = Math.min(h, clip - top);
+      if (vh > 0) ctx.drawImage(img, sx + (flip ? sw - 1 - col : col), sy, 1, sh * vh / h, x, top, 1, vh);
     }
     ctx.globalAlpha = 1;
     if (t.beam > 0) {                                                               // the bright white beam a wave horse arrives in
@@ -592,6 +676,7 @@ ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, S
 loaded.then(() => {
   floorImg = viewCtx.createImageData(W, VH - HALF - 1); floorBuf = new Uint32Array(floorImg.data.buffer);
   makeProps();
+  for (const l of LEVELS) for (const spec of Object.values(l.walls || {})) if (spec.includes('|')) IMG[spec] = wallDeco(spec);
   SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
   IMG.bullets = tintSheet(IMG.ammo, '#e8b830');                                    // the bullet box: the shell box washed brass
   IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');

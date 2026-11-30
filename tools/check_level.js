@@ -2,7 +2,7 @@
 // every horse and every pickup reachable on foot from P. Run: node tools/check_level.js
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "level.js"), "utf8") + ";this.LEVELS=LEVELS", ctx);
-const SOLID = "#%&XBHSWTEYKNLno";   // G (the boss gate) is checked separately: solid until the token opens it
+const SOLID = "#%&XBHSWTEYKNLnokcuFjvq";   // G (the boss gate) is checked separately: solid until the token opens it
 ctx.LEVELS.forEach(({ name, map: L }, n) => {
   const H = L.length, W = L[0].length, at = (x, y) => L[y][x];
   L.forEach((r, y) => assert.strictEqual(r.length, W, `${name}: row ${y} is ${r.length} wide, expected ${W}`));

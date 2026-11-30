@@ -6,7 +6,7 @@ import json, os, random
 from collections import deque
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-SOLID = set("#%&XBHGSWTEYKNLno")   # Y tree, L streetlight, n bin, o hay bale: sprites drawn by the engine that block walking
+SOLID = set("#%&XBHGSWTEYKNLnokcuFjvq")   # props (Y tree, L streetlight, n bin, o bale, k barrel, c scarecrow, u pumpkin, F campfire, j log, v stump, q mushrooms) block walking
 T = lambda kind, name: f"assets/textures/{kind}/{name}.jpg"
 
 
@@ -57,6 +57,15 @@ class Map:
 
     def track(self, pts, fl, r=0):                          # floor only: a dirt track painted on the ground, walls untouched
         for i, j in self._walk(pts, r): self.fl[j][i] = fl
+
+    def blobs(self, rnd, c, n, r):                          # patches of a floor texture laid over the plain floor
+        for _ in range(n):
+            x0, y0 = rnd.randrange(1, self.w - 1), rnd.randrange(1, self.h - 1)
+            for j in range(y0 - r, y0 + r + 1):
+                for i in range(x0 - r, x0 + r + 1):
+                    if 0 < i < self.w - 1 and 0 < j < self.h - 1 and abs(i - x0) + abs(j - y0) <= r + rnd.random() and self.fl[j][i] == ".": self.fl[j][i] = c
+
+    def near(self, x, y, walls): return any(self.g[y + dy][x + dx] in walls for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
 
     def scatter(self, rnd, c, density, blob=0):
         for y in range(1, self.h - 1):
@@ -125,13 +134,18 @@ def farm():
                 [(36, 23), (41, 22), (45, 18), (51, 10)], [(28, 36), (32, 36)]):
         m.track(pts, "d", r=1)                                                          # muddy farm tracks between the buildings
     m.set(3, 42, "P")
+    m.blobs(rnd, "g", 16, 2)                                                            # lusher grass in patches
+    m.place(rnd, [("Y", 30)], 6, 3, where=lambda x, y: min(x, y, m.w - 1 - x, m.h - 1 - y) <= 3 and m.fl[y][x] == ".")   # trees round the edge of the farm
+    m.place(rnd, [("c", 3)], 6, 5, where=lambda x, y: m.fl[y][x] == "f" and y % 2 == 1)  # scarecrows in the corn
+    m.place(rnd, [("u", 8)], 3, 1, where=lambda x, y: 3 <= x <= 16 and 13 <= y <= 16 and m.fl[y][x] != "d")   # pumpkin patch by the farmhouse
+    m.place(rnd, [("k", 10)], 4, 2, where=lambda x, y: m.near(x, y, "BWT") and m.fl[y][x] != "d")            # barrels against the barn, silos and sheds
     m.place(rnd, [("o", 9)], 4, 4)                                                      # round hay bales lying about
     m.place(rnd, [("h", 30), ("f", 14)], 10, 3); m.place(rnd, [("b", 40), ("+", 10), ("I", 1)], 3, 2)
     return {"name": "THE EVIL HORSE FARM", "floor": T("farm", "sparse_grass"),
-            "floors": {"d": T("farm", "muddy_tracks"), "f": T("farm", "raked_dirt"), "w": "assets/textures/barn/old_planks_02.jpg"},
+            "floors": {"d": T("farm", "muddy_tracks"), "f": T("farm", "raked_dirt"), "w": "assets/textures/barn/old_planks_02.jpg", "g": T("forest", "leafy_grass")},
             "heights": {"#": 2.4, "X": 2.4, "H": 1.6, "B": 2, "G": 2, "T": 3.2, "W": 1.3, "S": 0.6, "%": 0.7, "&": 0.9, "E": 0.8},
             "walls": {"#": "assets/textures/bark/bark_brown_02.jpg", "%": T("farm", "weathered_planks"), "&": T("farm", "reed_roof_04"),
-                      "B": T("farm", "rusty_corrugated_iron"), "H": T("farm", "whitewashed_brick"), "S": T("farm", "stacked_stone_wall"),
+                      "B": T("farm", "rusty_corrugated_iron"), "H": T("farm", "whitewashed_brick") + "|windows", "S": T("farm", "stacked_stone_wall"),
                       "W": "assets/textures/barn/old_planks_02.jpg", "T": T("farm", "red_plaster_weathered"), "E": T("farm", "forest_leaves_02")},
             "map": m.rows(), "floorMap": m.floor_rows()}
 
@@ -148,6 +162,8 @@ def forest():
     m.path([(3, 3), (12, 6), (12, 18), (24, 22), (31, 10), (44, 10), (50, 20), (58, 20)], fl="d")  # the trail: start, cabin, chapel, exit
     m.path([(24, 22), (24, 30), (30, 34), (30, 35)], fl="d")                            # side trail down to the stone circle gate
     m.path([(12, 18), (6, 28), (16, 33)], fl="d"); m.path([(50, 20), (52, 31), (40, 33)], fl="d")
+    for (x, y) in [(15, 20), (37, 11)]: m.set(x, y, "F"); m.keep.update((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1))   # campfires by the cabin and in the chapel
+    m.blobs(rnd, "l", 14, 2); m.blobs(rnd, "g", 8, 2)                                  # patches of fallen leaves and grass
     for _ in range(9):                                                                  # boulders
         x, y = rnd.randrange(3, 55), rnd.randrange(3, 33)
         for (i, j) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]:
@@ -157,12 +173,15 @@ def forest():
     for y in range(48, 51):
         for x in range(1, 59): m.set(x, y, "#")                                         # deep woods behind the circle
     m.seal_pockets("#")
+    off_trail = lambda x, y: m.fl[y][x] != "d"
+    m.place(rnd, [("j", 10), ("v", 14)], 4, 3, where=off_trail)                         # fallen logs and stumps
+    m.place(rnd, [("q", 30)], 3, 2, where=off_trail)                                    # toadstools
     m.place(rnd, [("h", 16), ("f", 10), ("m", 8)], 10, 3); m.place(rnd, [("b", 36), ("+", 9), ("I", 1)], 3, 2)
     return {"name": "THE DARK FOREST", "floor": T("forest", "forest_floor"),
-            "floors": {"d": T("forest", "mud_forest"), "g": T("forest", "leafy_grass")},
+            "floors": {"d": T("forest", "mud_forest"), "g": T("forest", "leafy_grass"), "l": T("farm", "forest_leaves_02")},
             "heights": {"#": 2.6, "X": 2.6, "H": 2.2, "G": 2.2, "B": 1.5, "T": 1, "%": 0.8, "&": 2},
             "walls": {"#": T("forest", "pine_bark"), "&": T("forest", "moss_wood"), "T": T("forest", "forest_leaves_03"), "%": T("forest", "mossy_rock"),
-                      "B": T("forest", "wood_trunk_wall"), "H": T("forest", "mossy_stone_wall")},
+                      "B": T("forest", "wood_trunk_wall") + "|windows", "H": T("forest", "mossy_stone_wall")},
             "map": m.rows(), "floorMap": m.floor_rows()}
 
 
@@ -225,7 +244,7 @@ def city():
 HEAD = """// Three levels: a farm, a forest and a city. Built by tools/make_levels.py (re-running it overwrites this file).
 // Kill every horse to get the Evil Token; use it on the boss gate to wake him in his own arena; kill him to unlock the exit.
 // Solid: # outer wall  % & B H S W T E K N walls (each level's `walls` gives their textures)   G boss gate   X exit (locked until the boss is dead)
-// Props (sprites that block walking): Y tree   L streetlight   n wheelie bin   o hay bale
+// Props (sprites that block walking): Y tree   L streetlight   n wheelie bin   o hay bale   k barrel   c scarecrow   u pumpkin   F campfire   j log   v stump   q mushrooms
 // Z boss spawn   P player start   h horse   f fire horse   m blue mini horse   g green horse   + oil can (health)   a shotgun shells   b pistol bullets   I Seat Ibiza (totem)
 // floorMap: one char per cell picking a floor texture from `floors` ('.' = the level's `floor`)
 """
