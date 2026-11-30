@@ -210,7 +210,7 @@ let floorPat, hudPat;
 // Returns [image, sx, sy, sw, sh]. Horses: pick the animation from their state, and the angle row from
 // where the player stands relative to the way the horse faces. The r* fields are drawing bookkeeping only.
 function spriteFor(t, now) {
-  if (!isHorse(t)) { const img = IMG[t.kind]; return [img, 0, 0, img.width, img.height]; }
+  if (!isHorse(t)) { const img = IMG[t.kind]; return [img, 0, 0, img.width, img.height, false]; }
   const sheet = SPRITE_SHEETS[t.kind];
   const moved = t.rx !== undefined && (t.x !== t.rx || t.y !== t.ry);
   t.rx = t.x; t.ry = t.y;
@@ -226,7 +226,8 @@ function spriteFor(t, now) {
   const rel = Math.atan2(P.y - t.y, P.x - t.x) - t.face;
   const angle = ((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8;
   const fw = sheet.frameWidth, fh = sheet.frameHeight;
-  return [IMG['sheet_' + t.kind], frame * fw, (a.row + angle) * fh, fw, fh];
+  const row = a.row + (sheet.angles > 1 ? angle : 0); // one-angle sheets store a single side view
+  return [IMG['sheet_' + t.kind], frame * fw, row * fh, fw, fh, sheet.mirror?.includes(angle)];
 }
 function text(s, x, y, size, color, align = 'center') {
   ctx.font = `${size}px Impact, "Arial Black", sans-serif`; ctx.textAlign = align;
@@ -275,10 +276,11 @@ function render(now) {
     return { t, tx: inv * (P.dy * rx - P.dx * ry), ty: inv * (-P.py * rx + P.px * ry) };
   }).filter(s => s.ty > 0.1).sort((a, b) => b.ty - a.ty);
   for (const { t, tx, ty } of vis) {
-    const [img, sx, sy, sw, sh] = spriteFor(t, now), h = t.size * VH / ty, w = h * sw / sh;
+    const [img, sx, sy, sw, sh, flip] = spriteFor(t, now), h = t.size * VH / ty, w = h * sw / sh;
     const top = HALF + HALF / ty - h - (t.z || 0) * VH / ty, left = (W / 2) * (1 + tx / ty) - w / 2;
     for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + w); x++) {
-      if (ty < zbuf[x]) ctx.drawImage(img, sx + Math.floor((x - left) * sw / w), sy, 1, sh, x, top, 1, h);
+      const col = Math.floor((x - left) * sw / w);
+      if (ty < zbuf[x]) ctx.drawImage(img, sx + (flip ? sw - 1 - col : col), sy, 1, sh, x, top, 1, h);
     }
   }
 

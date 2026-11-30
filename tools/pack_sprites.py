@@ -41,11 +41,12 @@ def log_credits(weapon_credit):
     log = json.load(open(log_path))
     for k in [k for k in log if k.startswith(("assets/sprites/horse_", "assets/sprites/firehorse_", "assets/sprites/shotgun"))]:
         del log[k]  # old placeholder sprites, replaced by the sheets below
-    cube = {"author": "Kenney (kenney.nl)", "licence": "CC0 1.0", "source": "https://kenney.nl/assets/cube-pets"}
+    # horse sheets are cut from the user-supplied trot video; the user confirmed it is CC0
+    video = {"author": "unknown - supplied by the user (wmremove-transformed.mp4)", "licence": "CC0 1.0 (stated by the user on 2026-11-30; original source not recorded)",
+             "source": "user-supplied video, origin unknown"}
     for v in ("horse", "firehorse"):
         for ext in ("png", "json"):
-            log[f"assets/sprites/animals/{v}.{ext}"] = {**cube, "title": "Cube Pets animal-deer.glb, recoloured and rendered to 8-angle sprites by tools/render_sprites.html"}
-    log["tools/models/cube-pets/animal-deer.glb"] = {**cube, "title": "Cube Pets 2.0 - animal-deer.glb (+ Textures/colormap.png)"}
+            log[f"assets/sprites/animals/{v}.{ext}"] = {**video, "title": f"{v} sheet cut from the trot video by tools/video_horse_sprites.py"}
     for ext in ("png", "json"):
         log[f"assets/sprites/weapons/shotgun.{ext}"] = weapon_credit
     json.dump(log, open(log_path, "w"), indent=1)

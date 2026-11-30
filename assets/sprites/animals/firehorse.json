@@ -1,44 +1,49 @@
 {
  "image": "firehorse.png",
- "frameWidth": 96,
- "frameHeight": 96,
- "angles": 8,
- "angleNote": "row offset i = camera at i*45 degrees around the animal, counter-clockwise seen from above, 0 = facing the camera",
+ "frameWidth": 391,
+ "frameHeight": 281,
+ "angles": 1,
+ "mirror": [
+  1,
+  2,
+  3
+ ],
+ "angleNote": "angles: 1 = one side view (facing right); the game mirrors it for the angles listed in mirror",
  "animations": {
   "idle": {
    "row": 0,
-   "frames": 8,
-   "fps": 6,
+   "frames": 1,
+   "fps": 1,
    "loop": true
   },
   "walk": {
-   "row": 8,
-   "frames": 8,
-   "fps": 12,
-   "loop": true
-  },
-  "run": {
-   "row": 16,
-   "frames": 8,
+   "row": 1,
+   "frames": 9,
    "fps": 16,
    "loop": true
   },
+  "run": {
+   "row": 2,
+   "frames": 9,
+   "fps": 25.6,
+   "loop": true
+  },
   "attack": {
-   "row": 24,
-   "frames": 6,
-   "fps": 14,
+   "row": 3,
+   "frames": 2,
+   "fps": 8,
    "loop": false
   },
   "pain": {
-   "row": 32,
-   "frames": 2,
+   "row": 4,
+   "frames": 1,
    "fps": 10,
    "loop": false
   },
   "death": {
-   "row": 40,
-   "frames": 8,
-   "fps": 10,
+   "row": 5,
+   "frames": 5,
+   "fps": 8,
    "loop": false
   }
  }

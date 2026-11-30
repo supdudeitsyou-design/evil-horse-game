@@ -374,28 +374,28 @@
   "source": "made from bark/bark_willow.jpg"
  },
  "assets/sprites/animals/horse.png": {
-  "author": "Kenney (kenney.nl)",
-  "licence": "CC0 1.0",
-  "source": "https://kenney.nl/assets/cube-pets",
-  "title": "Cube Pets animal-deer.glb, recoloured and rendered to 8-angle sprites by tools/render_sprites.html"
+  "author": "unknown - supplied by the user (wmremove-transformed.mp4)",
+  "licence": "CC0 1.0 (stated by the user on 2026-11-30; original source not recorded)",
+  "source": "user-supplied video, origin unknown",
+  "title": "horse sheet cut from the trot video by tools/video_horse_sprites.py"
  },
  "assets/sprites/animals/horse.json": {
-  "author": "Kenney (kenney.nl)",
-  "licence": "CC0 1.0",
-  "source": "https://kenney.nl/assets/cube-pets",
-  "title": "Cube Pets animal-deer.glb, recoloured and rendered to 8-angle sprites by tools/render_sprites.html"
+  "author": "unknown - supplied by the user (wmremove-transformed.mp4)",
+  "licence": "CC0 1.0 (stated by the user on 2026-11-30; original source not recorded)",
+  "source": "user-supplied video, origin unknown",
+  "title": "horse sheet cut from the trot video by tools/video_horse_sprites.py"
  },
  "assets/sprites/animals/firehorse.png": {
-  "author": "Kenney (kenney.nl)",
-  "licence": "CC0 1.0",
-  "source": "https://kenney.nl/assets/cube-pets",
-  "title": "Cube Pets animal-deer.glb, recoloured and rendered to 8-angle sprites by tools/render_sprites.html"
+  "author": "unknown - supplied by the user (wmremove-transformed.mp4)",
+  "licence": "CC0 1.0 (stated by the user on 2026-11-30; original source not recorded)",
+  "source": "user-supplied video, origin unknown",
+  "title": "firehorse sheet cut from the trot video by tools/video_horse_sprites.py"
  },
  "assets/sprites/animals/firehorse.json": {
-  "author": "Kenney (kenney.nl)",
-  "licence": "CC0 1.0",
-  "source": "https://kenney.nl/assets/cube-pets",
-  "title": "Cube Pets animal-deer.glb, recoloured and rendered to 8-angle sprites by tools/render_sprites.html"
+  "author": "unknown - supplied by the user (wmremove-transformed.mp4)",
+  "licence": "CC0 1.0 (stated by the user on 2026-11-30; original source not recorded)",
+  "source": "user-supplied video, origin unknown",
+  "title": "firehorse sheet cut from the trot video by tools/video_horse_sprites.py"
  },
  "tools/models/cube-pets/animal-deer.glb": {
   "author": "Kenney (kenney.nl)",
