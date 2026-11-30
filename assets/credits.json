@@ -590,5 +590,173 @@
   "author": "Ragnar Random",
   "licence": "CC0 1.0",
   "source": "https://opengameart.org/content/fps-weapon-sprites"
+ },
+ "assets/textures/farm/forest_leaves_02.jpg": {
+  "title": "Forest Leaves 02",
+  "source": "https://polyhaven.com/a/forest_leaves_02",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_diffuse_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/weathered_planks.jpg": {
+  "title": "Weathered Planks",
+  "source": "https://polyhaven.com/a/weathered_planks",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_diff_1k.jpg",
+  "author": "Dario Barresi, Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/whitewashed_brick.jpg": {
+  "title": "Whitewashed Brick",
+  "source": "https://polyhaven.com/a/whitewashed_brick",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/whitewashed_brick/whitewashed_brick_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/reed_roof_04.jpg": {
+  "title": "Reed Roof 04",
+  "source": "https://polyhaven.com/a/reed_roof_04",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/reed_roof_04/reed_roof_04_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/stacked_stone_wall.jpg": {
+  "title": "Stacked Stone Wall",
+  "source": "https://polyhaven.com/a/stacked_stone_wall",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stacked_stone_wall/stacked_stone_wall_diff_1k.jpg",
+  "author": "Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/rusty_corrugated_iron.jpg": {
+  "title": "Rusty Corrugated Iron",
+  "source": "https://polyhaven.com/a/rusty_corrugated_iron",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/sparse_grass.jpg": {
+  "title": "Sparse Grass",
+  "source": "https://polyhaven.com/a/sparse_grass",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_diff_1k.jpg",
+  "author": "Amal Kumar",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/farm/red_plaster_weathered.jpg": {
+  "title": "Red Plaster Weathered",
+  "source": "https://polyhaven.com/a/red_plaster_weathered",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_plaster_weathered/red_plaster_weathered_diff_1k.jpg",
+  "author": "Amal Kumar",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/forest_leaves_03.jpg": {
+  "title": "Forest Leaves 03",
+  "source": "https://polyhaven.com/a/forest_leaves_03",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_03/forest_leaves_03_diff_1k.jpg",
+  "author": "Rob Tuytel, Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/pine_bark.jpg": {
+  "title": "Pine Bark",
+  "source": "https://polyhaven.com/a/pine_bark",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg",
+  "author": "Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/mossy_rock.jpg": {
+  "title": "Mossy Rock",
+  "source": "https://polyhaven.com/a/mossy_rock",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/wood_trunk_wall.jpg": {
+  "title": "Wood Trunk Wall",
+  "source": "https://polyhaven.com/a/wood_trunk_wall",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_trunk_wall/wood_trunk_wall_diff_1k.jpg",
+  "author": "Amal Kumar",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/mossy_stone_wall.jpg": {
+  "title": "Mossy Stone Wall",
+  "source": "https://polyhaven.com/a/mossy_stone_wall",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_diff_1k.jpg",
+  "author": "Amal Kumar",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/forest_floor.jpg": {
+  "title": "Forest Floor",
+  "source": "https://polyhaven.com/a/forest_floor",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_floor/forest_floor_diff_1k.jpg",
+  "author": "eye-candy.xyz",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/forest/moss_wood.jpg": {
+  "title": "Moss Wood",
+  "source": "https://polyhaven.com/a/moss_wood",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/moss_wood/moss_wood_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/concrete_wall_008.jpg": {
+  "title": "Concrete Wall 008",
+  "source": "https://polyhaven.com/a/concrete_wall_008",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_diff_1k.jpg",
+  "author": "Dario Barresi, Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/red_brick_03.jpg": {
+  "title": "Red Brick 03",
+  "source": "https://polyhaven.com/a/red_brick_03",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/rectangular_facade_tiles.jpg": {
+  "title": "Rectangular Facade Tiles",
+  "source": "https://polyhaven.com/a/rectangular_facade_tiles",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/rusty_metal_shutter.jpg": {
+  "title": "Rusty Metal Shutter",
+  "source": "https://polyhaven.com/a/rusty_metal_shutter",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_shutter/rusty_metal_shutter_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/container_side.jpg": {
+  "title": "Container Side",
+  "source": "https://polyhaven.com/a/container_side",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/container_side/container_side_diff_1k.jpg",
+  "author": "Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/concrete_tile_facade.jpg": {
+  "title": "Concrete Tile Facade",
+  "source": "https://polyhaven.com/a/concrete_tile_facade",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_diff_1k.jpg",
+  "author": "Charlotte Baglioni",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/factory_brick.jpg": {
+  "title": "Factory Brick",
+  "source": "https://polyhaven.com/a/factory_brick",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/factory_brick/factory_brick_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/road_damaged.jpg": {
+  "title": "Road Damaged",
+  "source": "https://polyhaven.com/a/road_damaged",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/road_damaged/road_damaged_diff_1k.jpg",
+  "author": "Dimitrios Savva",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/city/yellow_bricks.jpg": {
+  "title": "Yellow Bricks",
+  "source": "https://polyhaven.com/a/yellow_bricks",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/yellow_bricks/yellow_bricks_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
  }
 }

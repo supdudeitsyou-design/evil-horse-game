@@ -2,7 +2,7 @@
 // every horse and every pickup reachable on foot from P. Run: node tools/check_level.js
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "level.js"), "utf8") + ";this.LEVELS=LEVELS", ctx);
-const SOLID = "#%&XBH";   // G (the boss gate) is checked separately: solid until the token opens it
+const SOLID = "#%&XBHSWTE";   // G (the boss gate) is checked separately: solid until the token opens it
 ctx.LEVELS.forEach(({ name, map: L }, n) => {
   const H = L.length, W = L[0].length, at = (x, y) => L[y][x];
   L.forEach((r, y) => assert.strictEqual(r.length, W, `${name}: row ${y} is ${r.length} wide, expected ${W}`));
@@ -31,9 +31,9 @@ ctx.LEVELS.forEach(({ name, map: L }, n) => {
   assert(open.seen.has(find("Z")[0].join()), `${name}: boss spawn Z is not reachable even with the gate open`);
   // horses must be killable without the gate (their death is what makes the token); pickups may sit inside the boss area as a reward
   L.forEach((r, y) => [...r].forEach((c, x) => {
-    if ("hfm".includes(c)) assert(seen.has(x + "," + y), `${name}: horse '${c}' at ${x},${y} is walled off or behind the gate`);
+    if ("hfmg".includes(c)) assert(seen.has(x + "," + y), `${name}: horse '${c}' at ${x},${y} is walled off or behind the gate`);
     if ("+a".includes(c)) assert(open.seen.has(x + "," + y), `${name}: pickup '${c}' at ${x},${y} is unreachable`);
   }));
-  const hs = [...L.join("")].filter(c => "hfm".includes(c)).length;
+  const hs = [...L.join("")].filter(c => "hfmg".includes(c)).length;
   console.log(`level ${n + 1} ${name} ok: ${W}x${H}, exit reachable, boss sealed behind the gate, ${hs} horses, ${[...L.join("")].filter(c => c === "a").length} shells, ${[...L.join("")].filter(c => c === "+").length} oil cans`);
 });

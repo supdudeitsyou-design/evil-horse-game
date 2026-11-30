@@ -7,7 +7,7 @@ const cv = document.getElementById('game'), screenCtx = cv.getContext('2d');
 const view = document.createElement('canvas'); view.width = W; view.height = VH;
 const viewCtx = view.getContext('2d');
 let ctx = screenCtx; // everything draws through ctx; render() points it at the view and back
-const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5', 'G': 'wall6' }; // G: the boss gate, opened with the Evil Token
+const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5', 'G': 'wall6', 'S': 'wall2', 'W': 'wall4', 'T': 'wall3', 'E': 'wall3' }; // fallbacks; each level's `walls` picks the real textures // G: the boss gate, opened with the Evil Token
 
 // name: [path, shrink-to width, height]  (shrinking is what makes it look cheap)
 const SRC = {
@@ -26,6 +26,7 @@ const SRC = {
   ibiza: ['assets/sprites/ibiza.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
+for (const l of LEVELS) for (const p of [...Object.values(l.walls || {}), l.floor]) if (p) SRC[p] = [p, 64, 64]; // per-level wall and floor textures, keyed by path
 
 const IMG = {};
 function toCanvas(img, w, h) {
@@ -370,7 +371,7 @@ function update(dt) {
 }
 
 // ---------- rendering ----------
-let floorPat;
+let floorPats;                                       // one floor pattern per level
 // Returns [image, sx, sy, sw, sh]. Horses: pick the animation from their state, and the angle row from
 // where the player stands relative to the way the horse faces. The r* fields are drawing bookkeeping only.
 function spriteFor(t, now) {
@@ -420,21 +421,21 @@ function render(now) {
   for (let y = HALF + 1; y < VH; y++) {
     const rd = HALF / (y - HALF);
     const Dx = S * rd * 2 * P.px / W, Dy = S * rd * 2 * P.py / W;
-    floorPat.setTransform(new DOMMatrix([Dx, Dy, -Dy, Dx, S * (P.x + rd * lx) + y * Dy, S * (P.y + rd * ly) - y * Dx]).inverse());
+    const floorPat = floorPats[levelNo]; floorPat.setTransform(new DOMMatrix([Dx, Dy, -Dy, Dx, S * (P.x + rd * lx) + y * Dy, S * (P.y + rd * ly) - y * Dx]).inverse());
     ctx.fillStyle = floorPat; ctx.fillRect(0, y, W, 1);
-    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.9, rd / 9)})`; ctx.fillRect(0, y, W, 1);
+    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, rd / 14)})`; ctx.fillRect(0, y, W, 1);
   }
 
   // walls
   for (let x = 0; x < W; x++) {
     const cam = 2 * x / W - 1, rx = P.dx + P.px * cam, ry = P.dy + P.py * cam;
-    const hit = castRay(P.x, P.y, rx, ry), tex = IMG[SOLID[hit.cell]];
+    const hit = castRay(P.x, P.y, rx, ry), tex = IMG[LEVELS[levelNo].walls?.[hit.cell] || SOLID[hit.cell]];
     zbuf[x] = hit.dist;
     const lh = VH / hit.dist, top = HALF - lh / 2;
     let tx = Math.floor(hit.wallX * tex.width);
     if ((hit.side === 0 && rx > 0) || (hit.side === 1 && ry < 0)) tx = tex.width - tx - 1;
     ctx.drawImage(tex, tx, 0, 1, tex.height, x, top, 1, lh);
-    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.9, hit.dist / 9 + hit.side * 0.2)})`; ctx.fillRect(x, top, 1, lh);
+    ctx.fillStyle = `rgba(25,0,0,${Math.min(0.85, hit.dist / 14 + hit.side * 0.15)})`; // lighter fog so the textures read ctx.fillRect(x, top, 1, lh);
   }
 
   // sprites, far to near, clipped per column against the wall depth
@@ -519,7 +520,7 @@ const bigtitle = document.getElementById('bigtitle');
 fitScreen(); addEventListener('resize', fitScreen); // ui.js: canvas pixels = displayed pixels
 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, SH / 2, 12, '#fff');
 loaded.then(() => {
-  floorPat = viewCtx.createPattern(IMG.floor, 'repeat');
+  floorPats = LEVELS.map(l => viewCtx.createPattern(IMG[l.floor || 'floor'], 'repeat'));
   SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
   IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');
   buildUI(); // ui.js

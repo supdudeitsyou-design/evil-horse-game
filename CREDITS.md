@@ -28,6 +28,30 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/textures/bark/bark_willow.jpg` | Bark Willow | Dario Barresi, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/bark_willow |
 | `assets/textures/barn/distressed_painted_planks.jpg` | Distressed Painted Planks | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/distressed_painted_planks |
 | `assets/textures/barn/old_planks_02.jpg` | Old Planks 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/old_planks_02 |
+| `assets/textures/city/concrete_tile_facade.jpg` | Concrete Tile Facade | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/concrete_tile_facade |
+| `assets/textures/city/concrete_wall_008.jpg` | Concrete Wall 008 | Dario Barresi, Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/concrete_wall_008 |
+| `assets/textures/city/container_side.jpg` | Container Side | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/container_side |
+| `assets/textures/city/factory_brick.jpg` | Factory Brick | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/factory_brick |
+| `assets/textures/city/rectangular_facade_tiles.jpg` | Rectangular Facade Tiles | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/rectangular_facade_tiles |
+| `assets/textures/city/red_brick_03.jpg` | Red Brick 03 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/red_brick_03 |
+| `assets/textures/city/road_damaged.jpg` | Road Damaged | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/road_damaged |
+| `assets/textures/city/rusty_metal_shutter.jpg` | Rusty Metal Shutter | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/rusty_metal_shutter |
+| `assets/textures/city/yellow_bricks.jpg` | Yellow Bricks | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/yellow_bricks |
+| `assets/textures/farm/forest_leaves_02.jpg` | Forest Leaves 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/forest_leaves_02 |
+| `assets/textures/farm/red_plaster_weathered.jpg` | Red Plaster Weathered | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/red_plaster_weathered |
+| `assets/textures/farm/reed_roof_04.jpg` | Reed Roof 04 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/reed_roof_04 |
+| `assets/textures/farm/rusty_corrugated_iron.jpg` | Rusty Corrugated Iron | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/rusty_corrugated_iron |
+| `assets/textures/farm/sparse_grass.jpg` | Sparse Grass | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/sparse_grass |
+| `assets/textures/farm/stacked_stone_wall.jpg` | Stacked Stone Wall | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/stacked_stone_wall |
+| `assets/textures/farm/weathered_planks.jpg` | Weathered Planks | Dario Barresi, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/weathered_planks |
+| `assets/textures/farm/whitewashed_brick.jpg` | Whitewashed Brick | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/whitewashed_brick |
+| `assets/textures/forest/forest_floor.jpg` | Forest Floor | eye-candy.xyz | CC0 1.0 | https://polyhaven.com/a/forest_floor |
+| `assets/textures/forest/forest_leaves_03.jpg` | Forest Leaves 03 | Rob Tuytel, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/forest_leaves_03 |
+| `assets/textures/forest/moss_wood.jpg` | Moss Wood | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/moss_wood |
+| `assets/textures/forest/mossy_rock.jpg` | Mossy Rock | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/mossy_rock |
+| `assets/textures/forest/mossy_stone_wall.jpg` | Mossy Stone Wall | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/mossy_stone_wall |
+| `assets/textures/forest/pine_bark.jpg` | Pine Bark | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/pine_bark |
+| `assets/textures/forest/wood_trunk_wall.jpg` | Wood Trunk Wall | Amal Kumar | CC0 1.0 | https://polyhaven.com/a/wood_trunk_wall |
 | `assets/textures/ground/brown_mud.jpg` | Brown Mud | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/brown_mud |
 | `assets/textures/ground/burned_ground_01.jpg` | Burned Ground 01 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/burned_ground_01 |
 | `assets/textures/ground/forest_ground_04.jpg` | Forest Ground 04 | Rob Tuytel, Rico Cilliers | CC0 1.0 | https://polyhaven.com/a/forest_ground_04 |
