@@ -82,8 +82,8 @@ function reset() {
   map.forEach((row, y) => row.forEach((c, x) => {
     const at = { x: x + 0.5, y: y + 0.5 };
     if (c === 'P') Object.assign(P, at);
-    else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 1.05 }); // size = drawn height only
-    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 1.1 });
+    else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.8 }); // size = drawn height only
+    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.8 });
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.35 });
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
     else return;

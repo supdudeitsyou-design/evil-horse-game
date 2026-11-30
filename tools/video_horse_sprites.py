@@ -3,7 +3,7 @@ Full quality: native resolution, original colours, soft edges. Only the black ba
 The video is side view only, so the sheet stores it once (angles: 1) and the game mirrors it for left-facing angles.
 Run: python tools/video_horse_sprites.py   then: python tools/pack_sprites.py"""
 import glob, json, os
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "assets", "sprites", "animals", "video")
@@ -60,10 +60,22 @@ def build():
         for f, im in enumerate(seq): sheet.alpha_composite(im, (f * size[0], ai * size[1]))
     return sheet, meta
 
+def fire_tint(sheet):
+    """Same sprite, whole thing pushed to a noticeable yellow-orange: colourised copy blended over the original."""
+    glow = ImageOps.colorize(sheet.convert("L"), black=(110, 40, 0), white=(255, 235, 90)).convert("RGBA")
+    out = Image.blend(sheet, glow, 0.88); out.putalpha(sheet.getchannel("A"))
+    return out
+
+def save(name, sheet, meta):
+    meta = dict(meta, image=name + ".png")
+    sheet.save(os.path.join(OUT, name + ".png"), optimize=True)
+    json.dump(meta, open(os.path.join(OUT, name + ".json"), "w"), indent=1)
+    print(name, sheet.size, os.path.getsize(os.path.join(OUT, name + ".png")) // 1024, "KB")
+
 if __name__ == "__main__":
-    sheet, meta = build()
-    for name in ("horse", "firehorse"):  # same untouched horse for both until a fire variant is wanted
-        meta["image"] = name + ".png"
-        sheet.save(os.path.join(OUT, name + ".png"), optimize=True)
-        json.dump(meta, open(os.path.join(OUT, name + ".json"), "w"), indent=1)
-        print(name, sheet.size, "frame", meta["frameWidth"], "x", meta["frameHeight"], os.path.getsize(os.path.join(OUT, name + ".png")) // 1024, "KB")
+    import sys
+    if "--fire-only" in sys.argv:  # frames are not kept in the repo: derive the fire horse from the finished horse sheet
+        sheet = Image.open(os.path.join(OUT, "horse.png")).convert("RGBA"); meta = json.load(open(os.path.join(OUT, "horse.json")))
+    else:
+        sheet, meta = build(); save("horse", sheet, meta)
+    save("firehorse", fire_tint(sheet), meta)
