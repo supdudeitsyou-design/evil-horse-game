@@ -172,7 +172,7 @@ function bossStep(t, dt, d) { // huge and very slow: follows the shortest route,
   t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = 3.2 + 0.12 * Math.sin(clock() * 1.4);
   if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
   const next = t.path && t.path.length > 1 ? t.path[1] : null, tx = next ? next[0] + 0.5 : P.x, ty = next ? next[1] + 0.5 : P.y;
-  const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1, sp = 0.5 + 0.1 * levelNo;
+  const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1, sp = 0.8 + 0.15 * levelNo;
   if (d > 1.5) move(t, dx / dd * sp * dt, dy / dd * sp * dt, 0.4);
   if (d < 1.9 && t.cd <= 0) { t.cd = 1.4; damage(28); sfx('neigh', 1); }
 }
