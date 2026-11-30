@@ -21,6 +21,7 @@ const SRC = {
   sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
   bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
   xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
+  boss: ['assets/sprites/boss.png'], token: ['assets/ui/token.png'], // the huge horse and the Evil Token (crisp, ui.js)
   health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
@@ -74,17 +75,26 @@ function initAudio() {
 }
 
 // ---------- world ----------
-let map, P, things, mode = 'title';
+let map, P, things, mode = 'title', levelNo = 0, tokens = 0, bossSpawn = null, tokenAt = -99, msg = null;
+const TOKEN_SECS = 4.2;                              // how long the Evil Token animation freezes the game
 const zbuf = new Float32Array(W);
 const isHorse = t => t.kind === 'horse' || t.kind === 'firehorse';
+const isEnemy = t => isHorse(t) || t.kind === 'boss';
+const clock = () => performance.now() / 1000;
+function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay, until: clock() + delay + secs }; } // banner drawn by ui.js
 
-function reset() {
-  map = LEVEL.map(r => r.split(''));
-  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp: 100, ammo: 20, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0 };
-  things = [];
+let tokensBase = 0;                                  // tokens held when the current level began, so dying and replaying cannot farm extras
+function reset(next) { // next: carry health and ammo into the next level
+  if (next) tokensBase = tokens; else tokens = tokensBase;
+  const hp = next ? Math.max(P.hp, 60) : 100, ammo = next ? Math.max(P.ammo, 20) : 20;
+  map = LEVELS[levelNo].map.map(r => r.split(''));
+  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false };
+  things = []; bossSpawn = null; tokenAt = -99;
+  say(LEVELS[levelNo].name, 3);
   map.forEach((row, y) => row.forEach((c, x) => {
     const at = { x: x + 0.5, y: y + 0.5 };
     if (c === 'P') Object.assign(P, at);
+    else if (c === 'Z') bossSpawn = at;
     else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.8 }); // size = drawn height only
     else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.8 });
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
@@ -126,10 +136,45 @@ function damage(n) {
   P.hp -= n; P.hurt = 0.6; sfx('hurt');
   if (P.hp <= 0) { P.hp = 0; mode = 'dead'; document.exitPointerLock?.(); }
 }
+function awardToken() { // every horse is dead: you get the Evil Token, and the boss wakes up in his own arena
+  P.gotToken = true; tokens++; tokenAt = clock();
+  [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
+  const hp = 450 + 200 * levelNo;
+  if (bossSpawn) things.push({ ...bossSpawn, kind: 'boss', hp, maxhp: hp, size: 3.2, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
+  say('SOMETHING HUGE WAKES UP', 3, TOKEN_SECS);
+}
 function hurtHorse(t, n) {
   t.hp -= n; t.state = 'chase';
-  if (t.hp <= 0) { t.state = 'dead'; P.kills++; sfx('die'); }
-  else { t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7); }
+  if (t.hp <= 0) {
+    t.state = 'dead'; sfx('die');
+    if (t.kind === 'boss') { P.bossDead = true; say('THE DOOR IS OPEN', 3); }
+    else if (++P.kills === P.total) awardToken();
+  } else { t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7); }
+}
+function bfsPath(a, b) { // shortest walkable route between two things, as a list of [x,y] cells (the boss is too big to cut corners)
+  const w = map[0].length, h = map.length, sx = Math.floor(a.x), sy = Math.floor(a.y), gx = Math.floor(b.x), gy = Math.floor(b.y);
+  const prev = new Int32Array(w * h).fill(-1), q = [sy * w + sx]; prev[q[0]] = q[0];
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i], x = c % w, y = (c / w) | 0;
+    if (x === gx && y === gy) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, n = ny * w + nx;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || prev[n] >= 0 || blockedBy(nx + 0.5, ny + 0.5)) continue;
+      prev[n] = c; q.push(n);
+    }
+  }
+  const goal = gy * w + gx; if (prev[goal] < 0) return null;
+  const path = []; for (let c = goal; c !== prev[c]; c = prev[c]) path.push([c % w, (c / w) | 0]);
+  return path.concat([[sx, sy]]).reverse();
+}
+function bossStep(t, dt, d) { // huge and very slow: follows the shortest route, one heavy hit when he reaches you
+  if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); return; } // slumps to the floor
+  t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = 3.2 + 0.12 * Math.sin(clock() * 1.4);
+  if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
+  const next = t.path && t.path.length > 1 ? t.path[1] : null, tx = next ? next[0] + 0.5 : P.x, ty = next ? next[1] + 0.5 : P.y;
+  const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1, sp = 0.5 + 0.1 * levelNo;
+  if (d > 1.5) move(t, dx / dd * sp * dt, dy / dd * sp * dt, 0.4);
+  if (d < 1.9 && t.cd <= 0) { t.cd = 1.4; damage(28); sfx('neigh', 1); }
 }
 function shoot() {
   if (P.cd > 0) return;
@@ -141,9 +186,9 @@ function shoot() {
     const a = a0 + (Math.random() - 0.5) * 0.12, rx = Math.cos(a), ry = Math.sin(a);
     let best = null, bd = castRay(P.x, P.y, rx, ry).dist;
     for (const t of things) {
-      if (!isHorse(t) || t.hp <= 0) continue;
+      if (!isEnemy(t) || t.hp <= 0) continue;
       const ex = t.x - P.x, ey = t.y - P.y, along = ex * rx + ey * ry;
-      if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < 0.35) { best = t; bd = along; }
+      if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? 0.9 : 0.35)) { best = t; bd = along; }
     }
     if (best) hurtHorse(best, 10 + Math.random() * 6);
   }
@@ -163,7 +208,11 @@ function update(dt) {
   const len = Math.hypot(mx, my);
   if (len) {
     mx *= 3.2 * dt / len; my *= 3.2 * dt / len; P.bob += dt * 10;
-    if (move(P, mx, my, 0.25) === 'X') { mode = 'win'; document.exitPointerLock?.(); }
+    if (move(P, mx, my, 0.25) === 'X') {
+      if (!P.bossDead) say(P.gotToken ? 'THE DOOR IS LOCKED - KILL THE BOSS' : 'THE DOOR IS LOCKED - KILL EVERY HORSE', 2);
+      else if (levelNo + 1 < LEVELS.length) { levelNo++; reset(true); }
+      else { mode = 'win'; document.exitPointerLock?.(); }
+    }
   }
   if (keys.Space || keys.mouse) shoot();
   P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
@@ -183,6 +232,7 @@ function update(dt) {
       }
       continue;
     }
+    if (t.kind === 'boss') { bossStep(t, dt, d); continue; }
     if (t.state === 'dead') continue;
     t.cd -= dt; t.pain -= dt; t.attack -= dt;
     if (t.state === 'idle') {
@@ -319,21 +369,21 @@ function overlay(title, lines, color, gif) {
 let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
-  if (mode === 'play') update(dt);
+  if (mode === 'play' && clock() - tokenAt > TOKEN_SECS) update(dt); // the Evil Token animation freezes everything
   if (mode === 'title') { ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH); ctx = screenCtx; drawScreen(now / 1000); }
   else render(now / 1000);
   bigtitle.style.display = mode === 'title' ? 'block' : 'none';
   if (mode === 'title') overlay('EVIL HORSE GAME', ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START'], '#f22', true);
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
-  if (mode === 'win') overlay('YOU ESCAPED', [`horses put down: ${P.kills} of ${P.total}`, 'click to play again'], '#4f4');
+  if (mode === 'win') overlay('YOU ESCAPED', [`evil tokens: ${tokens} of ${LEVELS.length}`, 'click to play again'], '#4f4');
   requestAnimationFrame(frame);
 }
 
 cv.addEventListener('mousedown', () => {
   initAudio();
   if (mode === 'play') { keys.mouse = true; return; }
-  if (mode !== 'paused') reset();
+  if (mode !== 'paused') { if (mode === 'title' || mode === 'win') { levelNo = 0; tokensBase = 0; } reset(); } // dying replays the same level; winning starts over
   mode = 'play';
   try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {} // some embedded views refuse it; arrows still turn
 });

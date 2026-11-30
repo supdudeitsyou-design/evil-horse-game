@@ -500,5 +500,35 @@
   "author": "Kenney (kenney.nl)",
   "licence": "CC0 1.0",
   "source": "https://kenney.nl/assets/crosshair-pack"
+ },
+ "tools/models/boss-horse.jpg": {
+  "title": "Boss horse photo",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
+ },
+ "assets/sprites/boss.png": {
+  "title": "Boss sprite, background removed",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
+ },
+ "tools/models/pirate-token.webp": {
+  "title": "Pirate token artwork",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
+ },
+ "assets/ui/token.png": {
+  "title": "The Evil Token (pirate token recoloured red)",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
+ },
+ "assets/ui/evil.gif": {
+  "title": "The word EVIL cut from the animated title gif",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
  }
 }

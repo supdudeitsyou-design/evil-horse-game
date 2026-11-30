@@ -104,6 +104,44 @@ function crosshair(g) { // big solid red cross; it kicks a little bigger when yo
   g.save(); g.shadowColor = 'rgba(0,0,0,0.9)'; g.shadowBlur = 2 * UIS; g.drawImage(IMG.xhair, cx - s / 2, cy - s / 2, s, s); g.restore();
 }
 
+const evilWord = document.getElementById('evilword');
+function outlined(g, s, x, y, fill, font, align = 'center') { g.font = font; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = 2.2; g.strokeStyle = '#000'; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); }
+
+function bossBarAndMessages(g, now) {
+  if (msg && now >= msg.from && now < msg.until) outlined(g, msg.text, VX + W / 2, VY + 30, '#ff3a2a', `10px ${JANK.num}`);   // banner: level names, locked door...
+  const showing = now - tokenAt < TOKEN_SECS, held = tokens - (showing ? 1 : 0);                                          // the new token only counts once it has flown in
+  if (held > 0) {                                                                                                         // the tokens you hold
+    g.drawImage(IMG.token, VX + 3, VY + 15, 11, 11); outlined(g, 'x' + held, VX + 16, VY + 24, '#ffe14a', `8px ${JANK.num}`, 'left');
+  }
+  const boss = things.find(t => t.kind === 'boss' && t.state !== 'dead');
+  if (boss && !showing) {                                                                                                 // boss health bar along the bottom of the view
+    const x = VX + 26, y = VY + VH - 12, w = W - 52;
+    outlined(g, 'THE HORSE', VX + W / 2, y - 3, '#ff3a2a', `9px ${JANK.num}`);
+    g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = '#400'; g.fillRect(x, y, w, 5);
+    g.fillStyle = '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
+  }
+}
+
+// The Evil Token: a deliberately crappy animation. Stepped (low frame rate) pop-in, jittery shaking and spinning, flashing backdrop,
+// confetti, then it slides in a straight line to the token counter. EVIL is the fire-lettered gif, TOKEN is plain text.
+function tokenShow(g, now) {
+  const t = now - tokenAt, cx = VX + W / 2, step = Math.floor(t * 9), j = a => ((step * 7919 + a * 104729) % 1000) / 1000 - 0.5;   // j(): the same "random" for a whole step
+  if (t < 0 || t > TOKEN_SECS) { evilWord.style.display = 'none'; return; }
+  const fly = Math.max(0, (t - (TOKEN_SECS - 0.8)) / 0.8);                                                                     // last 0.8 s: fly to the counter
+  g.fillStyle = `rgba(0,0,0,${0.62 * Math.min(1, t * 3) * (1 - fly)})`; g.fillRect(VX, VY, W, VH);
+  if (step % 2 === 0 && fly === 0) { g.fillStyle = 'rgba(255,40,0,0.22)'; g.fillRect(VX, VY, W, VH); }                          // strobing backdrop
+  const pop = t < 1 ? Math.floor(t * 8) / 8 * 1.5 : 1 + j(1) * 0.16, size = 74 * pop * (1 - fly * 0.85);
+  const bx = cx + j(2) * 5, by = VY + 80 + Math.sin(step * 1.3) * 3, tx = VX + 8.5, ty = VY + 20.5;
+  const x = bx + (tx - bx) * fly, y = by + (ty - by) * fly;
+  if (fly === 0) for (let i = 0; i < 16; i++) { g.fillStyle = ['#ff0', '#f40', '#fff', '#f0f'][i % 4]; g.fillRect(cx + j(10 + i) * 160, VY + 40 + j(30 + i) * 110, 3, 3); }   // confetti that teleports every step
+  g.save(); g.translate(x, y); g.rotate((step % 7 - 3) * 0.16 + t * 0.4); g.drawImage(IMG.token, -size / 2, -size / 2, size, size); g.restore();
+  if (fly === 0) {
+    outlined(g, 'YOU GOT THE', cx + j(3) * 3, VY + 20, '#fff', `10px ${JANK.num}`);
+    outlined(g, 'TOKEN', cx - 2 + j(4) * 2, VY + 160, '#ff1a1a', `24px ${JANK.num}`, 'left');
+    const gw = 48; Object.assign(evilWord.style, { display: 'block', left: (cx - 58) / SW * 100 + '%', top: (VY + 124 + j(5) * 3) / SH * 100 + '%', width: gw / SW * 100 + '%' });
+  } else evilWord.style.display = 'none';
+}
+
 function drawScreen(now) {
   const g = screenCtx;
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(FRAME, 0, 0);       // crisp pre-drawn frame, 1:1 pixels
@@ -143,6 +181,7 @@ function drawScreen(now) {
   } else {                                                         // the horse trots in place
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
+  bossBarAndMessages(g, clock()); tokenShow(g, clock());
   for (const [x, y, ph] of EYES) {                                 // eyes in the dark, pulsing and blinking
     if ((now * 0.35 + ph) % 1 > 0.93) continue;
     const a = 0.55 + 0.45 * Math.sin(now * 1.7 + ph * 2);
