@@ -229,6 +229,10 @@ function drawScreen(now) {
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
   bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock());
+  if (P.bottles) {                                                 // Fireball bottles held: the bottle slot lights up with a count
+    g.strokeStyle = Math.floor(now * 3) % 2 ? '#ff6a00' : '#e8b820'; g.lineWidth = 1.5; g.strokeRect(297.5, 96.5, 23, 25);
+    outlined(g, 'x' + P.bottles, 318, 119, '#ff6a00', `8px ${JANK.num}`, 'right'); outlined(g, 'F', 302, 104, '#fff', `6px ${JANK.num}`, 'left');
+  }
   for (const [x, y, ph] of EYES) {                                 // eyes in the dark, pulsing and blinking
     if ((now * 0.35 + ph) % 1 > 0.93) continue;
     const a = 0.55 + 0.45 * Math.sin(now * 1.7 + ph * 2);

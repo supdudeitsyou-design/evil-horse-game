@@ -9,6 +9,7 @@ A cheap-looking early-2000s first-person shooter. The horses have gone wrong. Th
 - WASD: move
 - Mouse or arrow keys: turn
 - Click or Space: shoot
+- F or right-click: throw a Fireball whiskey bottle (fire horses drop them half the time; it explodes for 4 hits on every horse nearby; hold up to 5)
 - Shift+A: swap the horse in the gold frame for the head silhouette (press again to swap back)
 - M: minimap on/off
 - N: music on/off

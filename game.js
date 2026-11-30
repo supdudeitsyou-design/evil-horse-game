@@ -130,6 +130,10 @@ const FILES = { shot: ['assets/audio/gun.mp3', 0.8, 0], neigh: ['assets/audio/ne
 const SND = {}; for (const [k, [path]] of Object.entries(FILES)) SND[k] = Object.assign(new Audio(path), { preload: 'auto' });
 function sfx(kind, vol = 1) {
   if (!AC) return;
+  if (kind === 'boom') {                                                             // a bottle going off: the gunshot slowed right down, plus a low rumble
+    const c = SND.shot.cloneNode(); c.volume = 1; c.playbackRate = 0.45; c.preservesPitch = false; c.play().catch(() => {});
+    kind = 'die';
+  }
   if (FILES[kind]) {                                                                 // the real sound files; the rest are synthesised below
     const [, level, gap] = FILES[kind], now = clock(), a = SND[kind];
     if (now - (a.last || -99) < gap) return;
@@ -164,9 +168,9 @@ function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay,
 let tokensBase = 0;                                  // tokens held when the current level began, so dying and replaying cannot farm extras
 function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
-  const hp = next ? Math.max(P.hp, 60) : 100, ammo = next ? Math.max(P.ammo, 20) : 20, bullets = next ? Math.max(P.bullets, 40) : 40;
+  const hp = next ? Math.max(P.hp, 75) : 100, ammo = next ? Math.max(P.ammo, 20) : 20, bullets = next ? Math.max(P.bullets, 50) : 50;
   map = LEVELS[levelNo].map.map(r => r.split(''));
-  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 && !(next && levelNo === 2) ? 'shotgun' : 'pistol', totem: !!next && P.totem, safe: 0 }; // totem: a held Seat Ibiza, kept between levels
+  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 && !(next && levelNo === 2) ? 'shotgun' : 'pistol', totem: !!next && P.totem, safe: 0, bottles: next ? P.bottles || 0 : 0, throwCd: 0, flashBoom: 0 }; // totem: a held Seat Ibiza, kept between levels
   things = []; bossSpawn = null; tokenAt = -99;
   gunAt = next && levelNo === 2 ? clock() : -99; if (gunAt > 0) [0, 0.5, 1, 1.5, 3.2].forEach((s, i) => setTimeout(() => sfx('pickup'), s * 1000 + i * 40));
   P.gateOpen = !map.some(r => r.includes('G'));
@@ -241,7 +245,7 @@ function sees(a, b) {                                // eyes (and shots) pass ov
 // ---------- gameplay ----------
 function damage(n) {
   if (mode !== 'play' || P.safe > 0) return;
-  P.hp -= n; P.hurt = 0.6; sfx('hurt');
+  P.hp -= n; P.hurt = 0.6; P.safe = 0.35; sfx('hurt');                             // a moment of mercy after every hit, so a pack can't shred you in one go
   if (P.hp <= 0 && P.totem) { P.totem = false; P.hp = 100; P.safe = 1.5; P.glow = 0.6; sfx('ibiza'); say('THE SEAT IBIZA SAVED YOU - TOTEM USED UP', 3); } // totem of undying
   else if (P.hp <= 0) { P.hp = 0; mode = 'dead'; document.exitPointerLock?.(); }
 }
@@ -258,7 +262,7 @@ function awardToken() { // every horse is dead: you get the Evil Token, and the 
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
   const face = levelNo === 2, hp = BOSS_HP[levelNo];                                // level 3's boss is the man from the sky
   if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: face ? 'THE MAN IN THE SKY' : 'THE HORSE', sprite: face ? 'bossFace' : 'boss', sz: face ? 12 : 4.6, size: face ? 12 : 4.6, hitR: face ? 4.6 : 0,
-    speed: 1.5 + 0.25 * levelNo, dmg: 45, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
+    speed: 1.5 + 0.25 * levelNo, dmg: 30, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
 let gateCells = [];
@@ -277,13 +281,34 @@ function hurtHorse(t, n) {
     const type = WAVE_TYPES[LEVEL_WAVES[levelNo][t.waves]];
     say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
   } else if (t.hp <= 0) {
-    t.state = 'dead'; sfx('die');
+    t.state = 'dead'; sfx('die'); if (t.kind !== 'boss') dropLoot(t);
     if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOORS ARE OPEN', 3); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
     t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
   }
 }
+// Loot: fire horses drop their Fireball whiskey half the time (throw it: F or right-click); any horse sometimes drops oil (health).
+function dropLoot(t) {
+  if (t.kind === 'firehorse' && Math.random() < 0.5) things.push({ x: t.x, y: t.y, kind: 'bottle', size: 0.4 });
+  else if (Math.random() < 0.08) things.push({ x: t.x + 0.2, y: t.y, kind: 'health', size: 0.42 });
+}
+const BOTTLES_MAX = 5, BLAST_R = 2.2, BLAST_HITS = 4;   // a thrown bottle explodes on whatever it hits: 4 hits to every horse nearby
+function throwBottle() {
+  if (mode !== 'play' || (P.throwCd || 0) > 0) return;
+  if (!P.bottles) { say('NO WHISKEY - KILL FIRE HORSES FOR BOTTLES', 1.5); return; }
+  P.bottles--; P.throwCd = 0.45; sfx('spit', 1);
+  things.push({ kind: 'thrown', x: P.x + P.dx * 0.3, y: P.y + P.dy * 0.3, vx: P.dx * 7, vy: P.dy * 7, age: 0, size: 0.42, z: 0.4 });
+}
+function explode(x, y) {
+  things.push({ kind: 'boom', x, y, age: 0, size: 0.6, z: 0 }); sfx('boom'); P.flashBoom = 0.25;
+  for (const t of things) {
+    if (!isEnemy(t) || t.state === 'dead' || t.hp <= 0 || t.phase > 0 || t.beam > 0 || t.hidden) continue;
+    if (Math.hypot(t.x - x, t.y - y) > BLAST_R + (t.kind === 'boss' ? t.sz * 0.3 : 0)) continue;
+    hurtHorse(t, t.kind === 'boss' ? BLAST_HITS * 60 : BLAST_HITS);              // to a boss, 4 hits is 4 pistol bullets' worth
+  }
+}
+
 // The boss's waves, in order. Each level lists its own: level 1 has three, level 2 adds the green horse, level 3 has five and ends
 // with two boss horses. A wave fires at evenly spaced health thresholds (75/50/25%, 80/60/40/20%, ...) and drops a little ammo.
 const WAVE_TYPES = {
@@ -291,11 +316,11 @@ const WAVE_TYPES = {
   fire: { kind: 'firehorse', n: 3, hp: 3, size: 0.8, label: 'FIRE HORSES' },
   mini: { kind: 'minihorse', n: 6, hp: 1, size: 0.4, label: 'MINI HORSES', meet: 0 },     // the farm boss introduces the blue horses
   green: { kind: 'greenhorse', n: 3, hp: 6, size: 1.6, label: 'GREEN HORSES', meet: 1 },  // the stable boss introduces the green ones
-  bosses: { kind: 'boss', n: 2, hp: 500, size: 3.4, label: 'THE TWO BOSS HORSES' },
+  bosses: { kind: 'boss', n: 2, hp: 400, size: 3.4, label: 'THE TWO BOSS HORSES' },
 };
 const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green'], ['horse', 'fire', 'mini', 'green', 'bosses']];
-const BOSS_HP = [2500, 6500, 15000];                 // each boss is tougher than the last; the final one has a huge pile
-const WAVE_SCALE = [1.5, 2, 2.5];                    // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
+const BOSS_HP = [1800, 3600, 6500];                   // each boss is tougher than the last, without turning into a long grind
+const WAVE_SCALE = [1.25, 1.6, 2];                   // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
 // Boss attacks, per level: each is a short warning (the boss flickers and stands still), then it lands. Dodge by moving.
 const BOSS_ATTACKS = [['fan', 'charge'], ['fan', 'charge', 'stomp'], ['fan', 'charge', 'stomp', 'ring']];
 const ATTACK_WARN = { fan: 0.7, charge: 0.9, stomp: 1.0, ring: 1.1 };
@@ -336,7 +361,7 @@ function summonWave(boss, w) {
   };
   for (let i = 0; i < (type.kind === 'boss' ? levelNo : Math.round(type.n * WAVE_SCALE[levelNo])); i++) {
     const [x, y] = spot();
-    if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 35, hp: type.hp, maxhp: type.hp, minion: true, beam: BEAM_SECS, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
+    if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 25, hp: type.hp, maxhp: type.hp, minion: true, beam: BEAM_SECS, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
     else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, beam: BEAM_SECS, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
   }
   for (let i = 0; i < levelNo * 2 + 4; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'bullets', size: 0.3 }); }   // more ammo on the harder fights
@@ -374,10 +399,10 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
   const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1;
   const reach = Math.min(t.sz * 0.48, 3.6);                                         // reach stops growing with size: the face is huge, his bite is not
   if (d > reach) move(t, dx / dd * t.speed * dt, dy / dd * t.speed * dt, 0.4);
-  if (d < reach + 0.4 && t.cd <= 0) { t.cd = 1.2; damage(t.dmg); sfx('neigh', 1); }
+  if (d < reach + 0.4 && t.cd <= 0) { t.cd = 1.4; damage(t.dmg); sfx('neigh', 1); }
 }
 // big: damage a shot does to a horse (horses take one hit per shot; the boss takes dmg per pellet). The pistol is the starting gun: fast and accurate, one hard bullet. The shotgun unlocks at level 3: seven pellets, slow reload.
-const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.35, dmg: 55, spread2: 10, big: 1, ammo: 'bullets' }, shotgun: { pellets: 7, spread: 0.12, cd: 0.8, dmg: 10, spread2: 6, big: 2, ammo: 'ammo' } };
+const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.3, dmg: 55, spread2: 10, big: 1, ammo: 'bullets' }, shotgun: { pellets: 7, spread: 0.12, cd: 0.7, dmg: 10, spread2: 6, big: 2, ammo: 'ammo' } };
 const AMMO = { ammo: { max: 50, give: 5 }, bullets: { max: 100, give: 15 } };   // shells are scarce, bullets plentiful
 function shoot() {
   if (P.cd > 0) return;
@@ -434,16 +459,28 @@ function update(dt) {
     if (b && b.room.has(Math.floor(P.x) + ',' + Math.floor(P.y))) { P.gateShut = true; setGate('G'); sfx('die'); say('THE DOOR SLAMS SHUT - NO ESCAPE', 3); }
   }
   if (keys.Space || keys.mouse) shoot();
-  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
+  if (keys.KeyF) { keys.KeyF = false; throwBottle(); }
+  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
     if (t.gone || t.kind === 'prop') continue;
     const ex = P.x - t.x, ey = P.y - t.y, d = Math.hypot(ex, ey);
     if (t.kind === 'fireball') {
       if (move(t, t.vx * dt, t.vy * dt, 0.05)) t.gone = true;
-      else if (d < 0.4) { t.gone = true; damage(12); }
+      else if (d < 0.4) { t.gone = true; damage(10); }
       continue;
     }
+    if (t.kind === 'bottle') {                                                    // a Fireball bottle on the ground
+      if (d < 0.7 && P.bottles < BOTTLES_MAX) { t.gone = true; P.bottles++; P.glow = 0.3; sfx('pickup'); if (!P.toldBottle) { P.toldBottle = true; say('FIREBALL WHISKEY - F OR RIGHT CLICK TO THROW', 3); } }
+      continue;
+    }
+    if (t.kind === 'thrown') {                                                    // in the air: an arc, then it smashes on whatever it meets
+      t.age += dt; t.z = 0.4 + 2.2 * t.age - 3.2 * t.age * t.age;
+      const wall = move(t, t.vx * dt, t.vy * dt, 0.1), hit = things.some(m => isEnemy(m) && m.state !== 'dead' && !m.hidden && !(m.beam > 0) && Math.hypot(m.x - t.x, m.y - t.y) < (m.kind === 'boss' ? Math.min(m.sz * 0.4, 3) : 0.6));
+      if (wall || hit || t.age > 0.95) { t.gone = true; explode(t.x, t.y); }
+      continue;
+    }
+    if (t.kind === 'boom') { t.age += dt; t.size = 0.6 + t.age * 6; if (t.age > 0.45) t.gone = true; continue; }
     if (t.kind === 'ibiza') {
       if (d < 0.8 && !P.totem) { t.gone = true; P.totem = true; P.glow = 0.3; sfx('ibiza'); say('YOU GOT THE SEAT IBIZA - TOTEM OF UNDYING', 3); }
       continue;
@@ -451,7 +488,7 @@ function update(dt) {
     if (t.kind === 'health' || t.kind === 'ammo' || t.kind === 'bullets') {
       if (d < 0.6 && (t.kind === 'health' ? P.hp < 100 : P[t.kind] < AMMO[t.kind].max)) {
         t.gone = true; P.glow = 0.3; sfx('pickup');
-        if (t.kind === 'health') P.hp = Math.min(100, P.hp + 25); else P[t.kind] = Math.min(AMMO[t.kind].max, P[t.kind] + AMMO[t.kind].give);
+        if (t.kind === 'health') P.hp = Math.min(100, P.hp + 30); else P[t.kind] = Math.min(AMMO[t.kind].max, P[t.kind] + AMMO[t.kind].give);
       }
       continue;
     }
@@ -468,11 +505,11 @@ function update(dt) {
     const fire = t.kind === 'firehorse', mini = t.kind === 'minihorse', green = t.kind === 'greenhorse';
     if (!fire && d < (mini ? 0.6 : green ? 1.3 : 0.9)) { // bite/kick
       t.vx = t.vy = 0;
-      if (t.cd <= 0) { t.cd = mini ? 0.7 : green ? 1.1 : 1; t.attack = 0.35; damage(mini ? 3 + Math.random() * 3 : green ? 12 + Math.random() * 8 : 5 + Math.random() * 5); }
+      if (t.cd <= 0) { t.cd = mini ? 0.7 : green ? 1.1 : 1; t.attack = 0.35; damage(mini ? 3 + Math.random() * 3 : green ? 10 + Math.random() * 6 : 5 + Math.random() * 5); }
       continue;
     }
     if (fire && d < 9 && t.cd <= 0 && sees(t, P)) {
-      t.cd = 1.8 + Math.random(); t.attack = 0.4; sfx('spit', 0.6);
+      t.cd = 2.2 + Math.random(); t.attack = 0.4; sfx('spit', 0.6);
       things.push({ kind: 'fireball', x: t.x, y: t.y, vx: ex / d * 5, vy: ey / d * 5, size: 0.42, z: 0.3 }); // size = drawn height only (the bottle is bigger than the old fireball)
     }
     if (d > (fire ? 3 : mini ? 0.55 : green ? 1.2 : 0.8)) {
@@ -510,7 +547,9 @@ function buildFloor(lamps) {
 function spriteFor(t, now) {
   if (!isHorse(t)) {
     const img = IMG[t.sprite || t.kind];
-    if (t.kind === 'fireball') return [img, (Math.floor(now * 14) % 8) * 48, 0, 48, 48, false]; // a Fireball bottle, tumbling
+    if (t.kind === 'fireball' || t.kind === 'thrown') return [IMG.fireball, (Math.floor(now * 14) % 8) * 48, 0, 48, 48, false]; // a Fireball bottle, tumbling
+    if (t.kind === 'bottle') return [IMG.fireball, 0, 0, 48, 48, false];                                                     // one lying on the ground
+    if (t.kind === 'boom') return [IMG.fire, 0, 0, IMG.fire.width, IMG.fire.height, Math.floor(now * 20) % 2 === 0];           // the blast, flickering
     return [img, 0, 0, img.width, img.height, false];
   }
   const sheet = SPRITE_SHEETS[t.kind];
@@ -628,6 +667,7 @@ function render(now) {
 
   if (P.hurt > 0) { ctx.fillStyle = `rgba(255,0,0,${P.hurt * 0.6})`; ctx.fillRect(0, 0, W, VH); }
   if (P.glow > 0) { ctx.fillStyle = `rgba(255,255,0,${P.glow * 0.5})`; ctx.fillRect(0, 0, W, VH); }
+  if (P.flashBoom > 0) { ctx.fillStyle = `rgba(255,110,0,${P.flashBoom * 1.2})`; ctx.fillRect(0, 0, W, VH); } // a bottle went off
   text(`HORSES ${P.kills}/${P.total}`, 4, 12, 9, '#ff4', 'left', '"Comic Sans MS", "Comic Sans", cursive');
 
   ctx = screenCtx; drawScreen(now); // bark frame, bars, slots around the view (ui.js)
@@ -677,7 +717,7 @@ function song() { // the track for what's happening now; undefined leaves the in
 
 cv.addEventListener('mousedown', e => {
   initAudio();
-  if (mode === 'play') { keys.mouse = true; return; }
+  if (mode === 'play') { if (e.button === 2) throwBottle(); else keys.mouse = true; return; } // right-click throws a bottle
   if (mode === 'map') {                                                      // the between-levels map: click the next place
     if (!mapClick(e)) return;
     levelNo++; reset(true); mode = 'play';
@@ -689,6 +729,7 @@ cv.addEventListener('mousedown', e => {
   try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {} // some embedded views refuse it; arrows still turn
 });
 addEventListener('mouseup', () => { keys.mouse = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());                     // right-click is the bottle throw, not a menu
 addEventListener('mousemove', e => { if (document.pointerLockElement === cv) mouseDX += e.movementX; });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play') { mode = 'paused'; keys.mouse = false; } });
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && levelNo >= 2 && gunAt < 0) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
