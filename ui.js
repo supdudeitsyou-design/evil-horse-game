@@ -245,7 +245,34 @@ function drawScreen(now) {
 // cleared and circle the next one; click it to go there. game.js shows it (mode 'map') when you walk out of an exit.
 const PLACES = [{ x: 52, y: 126, label: 'THE FARM' }, { x: 124, y: 80, label: 'THE FOREST' }, { x: 196, y: 112, label: 'THE CITY' }];
 const MASH_S = 3;                                 // the mash is drawn at 3 pixels per logical unit, then shown pixelated
-let MASH = null, mapNoAt = -99, mapMouse = null;
+let MASH = null, mapNoAt = -99, mapMouse = null, mapAt = 0;   // mapAt: when the map came up (game.js sets it)
+
+// The fire-lettered LEVEL CLEAR (assets/ui/level_clear.gif) has a solid white background, so its frames are decoded here,
+// the white is cut out of each, and the animation is played on the canvas. Browsers without ImageDecoder get one still frame.
+let LEVEL_CLEAR = null;                           // { frames: [canvas], ends: [seconds each frame ends], total }
+(async () => {
+  const cutWhite = c => {
+    const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i], d[i + 1], d[i + 2]); if (m > 200) d[i + 3] = Math.max(0, Math.round(255 * (245 - m) / 45)); }
+    g.putImageData(im, 0, 0); return c;
+  };
+  const canvasOf = (src, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0); return c; };
+  const path = 'assets/ui/level_clear.gif';
+  try {
+    const dec = new ImageDecoder({ data: await fetch(path).then(r => r.arrayBuffer()), type: 'image/gif' });
+    await dec.tracks.ready;
+    const frames = [], ends = []; let t = 0;
+    for (let i = 0; i < dec.tracks.selectedTrack.frameCount; i++) {
+      const { image } = await dec.decode({ frameIndex: i });
+      frames.push(cutWhite(canvasOf(image, image.displayWidth, image.displayHeight)));
+      t += Math.max(0.02, (image.duration || 100000) / 1e6); ends.push(t); image.close();
+    }
+    LEVEL_CLEAR = { frames, ends, total: t };
+  } catch {
+    const img = new Image(); img.src = path; await img.decode();
+    LEVEL_CLEAR = { frames: [cutWhite(canvasOf(img, img.naturalWidth, img.naturalHeight))], ends: [1], total: 1 };
+  }
+})();
 addEventListener('mousemove', e => { if (mode === 'map') mapMouse = toLogical(e); });
 function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SW, y: (e.clientY - r.top) / r.height * SH }; }
 const mapHit = (pt, i) => pt && Math.hypot(pt.x - VX - PLACES[i].x, pt.y - VY - PLACES[i].y) < 30;
@@ -326,18 +353,17 @@ function drawMapScreen(g, now) { // everything on top of the mash, in as many cl
   g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip();
   g.imageSmoothingEnabled = false; g.drawImage(MASH, VX, VY, W, VH); g.imageSmoothingEnabled = true;
 
-  // LEVEL CLEAR!! as WordArt: every letter its own font, size, colour and height, over a fake 3D extrusion
-  const FONTS = ['Impact', '"Times New Roman"', '"Comic Sans MS"', 'Papyrus', '"Courier New"', 'Jokerman', '"Arial Black"', 'Chiller', '"Brush Script MT"', 'Georgia'];
+  // the fire-lettered LEVEL CLEAR (cut out and animated above), with blood dripping out from under its letters
   const RAINBOW = ['#ff1a00', '#9a0000', '#ff6a00', '#c81000', '#e8d8b0', '#ff2a10', '#8a0000']; // fire, blood and bone
-  let lx = 14;
-  [...'LEVEL CLEAR!!'].forEach((ch, i) => {
-    const font = `bold ${13 + (i * 7) % 9}px ${FONTS[i % FONTS.length]}`, y = 24 + Math.sin(i * 1.7) * 3;
-    g.font = font; const cw = g.measureText(ch).width;
-    for (let k = 5; k > 0; k--) txt(ch, lx + k * 0.5, y + k * 0.5, { font, fill: '#140000', align: 'left' });   // extrusion
-    txt(ch, lx, y, { font, fill: RAINBOW[i % RAINBOW.length], stroke: i % 3 ? '#000' : '#ff6a00', lw: 1, align: 'left', rot: (i % 2 ? 0.08 : -0.06) });
-    if (i % 2 === 0 && ch !== ' ') { const dl = 4 + (i * 5) % 9, dx = X(lx + cw * 0.45); g.fillStyle = '#7a0000'; g.fillRect(dx, Y(y + 1), 1.2, dl); g.beginPath(); g.arc(dx + 0.6, Y(y + 1 + dl), 1.1, 0, 7); g.fill(); } // blood drips
-    lx += cw * 0.95 + (ch === ' ' ? 2 : 0);
-  });
+  const ooze = Math.min(1, (now - mapAt) / 3);
+  for (const [x, len] of [[14, 9], [27, 5], [41, 12], [58, 7], [79, 10], [96, 6], [112, 13], [129, 8], [147, 11]]) {
+    const dl = len * (0.3 + 0.7 * ooze), dx = X(x); g.fillStyle = '#7a0000'; g.fillRect(dx, Y(20), 1.4, dl);
+    g.beginPath(); g.arc(dx + 0.7, Y(20 + dl), 1.2, 0, 7); g.fill();
+  }
+  if (LEVEL_CLEAR) {
+    const L = LEVEL_CLEAR, t = now % L.total, f = L.frames[Math.max(0, L.ends.findIndex(e => t < e))], lw = 146;
+    g.drawImage(f, X(5), Y(5), lw, lw * f.height / f.width);
+  }
 
   // the stats: one is a green terminal, the other is pink italic with a yellow shadow that's too far away
   txt(`HORSES_SLAYED=${P.kills}/${P.total}`, W - 4, 13, { font: '7px "Courier New", monospace', fill: '#ff2a1a', box: '#000', align: 'right' });
