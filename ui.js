@@ -285,9 +285,12 @@ function buildMash() {
     if (!PLACES[i]) return;
     const pic = levelPicture(l, 2), k = fits[i] * 1.5, pw = pic.width * k, ph = pic.height * k;
     g.save(); g.translate(PLACES[i].x * MASH_S, PLACES[i].y * MASH_S); g.rotate([-0.13, 0.08, -0.06][i]);
-    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(-pw / 2 + 7, -ph / 2 + 7, pw, ph);                    // a drop shadow
+    if (i === 0) { g.fillStyle = '#f4f4ec'; g.fillRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 30); }       // the farm: a polaroid
+    else g.fillStyle = 'rgba(0,0,0,0.6)', g.fillRect(-pw / 2 + 7, -ph / 2 + 7, pw, ph);                  // the rest: a drop shadow
     g.drawImage(pic, -pw / 2, -ph / 2, pw, ph);
-    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(-pw / 2, -ph / 2, pw, ph);
+    if (i === 1) { g.setLineDash([10, 6]); g.strokeStyle = '#2266ff'; g.lineWidth = 3; g.strokeRect(-pw / 2, -ph / 2, pw, ph); g.setLineDash([]); } // the forest: dashed blue
+    if (i === 2) { g.strokeStyle = '#ff22cc'; g.lineWidth = 2; g.strokeRect(-pw / 2 - 3, -ph / 2 - 3, pw + 6, ph + 6); }                       // the city: hot pink
+    if (i === 0) { g.fillStyle = 'rgba(255,255,160,0.75)'; g.save(); g.rotate(0.5); g.fillRect(-20, -ph / 2 - 30, 60, 16); g.restore(); }    // sellotape on the polaroid
     g.restore();
   });
   for (let i = 0; i < 16; i++) {                  // glitch: strips of the picture shoved sideways
@@ -299,45 +302,86 @@ function buildMash() {
   return small;
 }
 
-function drawMapScreen(g, now) {
+function drawMapScreen(g, now) { // everything on top of the mash, in as many clashing styles as possible: it's meant to look bad
   if (!MASH) MASH = buildMash();
   let seed = Math.floor(now * 5) * 977 + 1;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, w = (v, a = 1.2) => v + (r() - 0.5) * a; // boiling marker lines
   const X = x => VX + x, Y = y => VY + y;
-  const scrawl = (pts, color, width = 1.2) => {
-    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = g.lineCap = 'round'; g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, w(X(x)), w(Y(y)))); g.stroke();
+  const scrawl = (pts, color, width = 1.2, alpha = 1) => {
+    g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, w(X(x)), w(Y(y)))); g.stroke(); g.globalAlpha = 1;
   };
-  const say2 = (s, x, y, color, size, rot = 0, align = 'center') => {
-    g.save(); g.translate(X(x), Y(y)); g.rotate(rot + (r() - 0.5) * 0.04);
-    outlined(g, s, 0, 0, color, `bold ${size}px "Comic Sans MS", "Comic Sans", cursive`, align); g.restore();
+  // text with every bad option: o = { font, fill, stroke, lw, align, sx, sy, rot, skew, shadow: [dx, dy, color], box: color, under }
+  const txt = (s, x, y, o) => {
+    g.save(); g.translate(X(x), Y(y)); g.rotate(o.rot || 0); g.transform(1, 0, o.skew || 0, 1, 0, 0); g.scale(o.sx || 1, o.sy || 1);
+    g.font = o.font; g.textAlign = o.align || 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'miter';
+    const tw = g.measureText(s).width, left = o.align === 'left' ? 0 : o.align === 'right' ? -tw : -tw / 2, size = parseFloat(o.font.match(/(\d+(\.\d+)?)px/)[1]);
+    if (o.box) { g.fillStyle = o.box; g.fillRect(left - 2, -size, tw + 4, size * 1.3); }
+    if (o.shadow) { g.fillStyle = o.shadow[2]; g.fillText(s, o.shadow[0], o.shadow[1]); }
+    if (o.stroke) { g.strokeStyle = o.stroke; g.lineWidth = o.lw || 2; g.strokeText(s, 0, 0); }
+    g.fillStyle = o.fill; g.fillText(s, 0, 0);
+    if (o.under) { g.fillRect(left, 1.5, tw, 1); }
+    g.restore();
   };
   g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip();
   g.imageSmoothingEnabled = false; g.drawImage(MASH, VX, VY, W, VH); g.imageSmoothingEnabled = true;
 
-  say2('LEVEL CLEAR!!', W / 2 - 30, 20, '#ff2a1a', 15, -0.03);
-  say2(`horses slayed: ${P.kills}/${P.total}`, W - 6, 13, '#ffe14a', 7, 0, 'right');
-  say2(`evil tokens: ${tokens}`, W - 6, 23, '#ffe14a', 7, 0, 'right');
-  PLACES.forEach(p => say2(p.label, p.x, p.y + 34, '#fff', 8));
+  // LEVEL CLEAR!! as WordArt: every letter its own font, size, colour and height, over a fake 3D extrusion
+  const FONTS = ['Impact', '"Times New Roman"', '"Comic Sans MS"', 'Papyrus', '"Courier New"', 'Jokerman', '"Arial Black"', 'Chiller', '"Brush Script MT"', 'Georgia'];
+  const RAINBOW = ['#ff0000', '#ff8800', '#ffee00', '#22dd22', '#2288ff', '#aa33ff', '#ff33cc'];
+  let lx = 14;
+  [...'LEVEL CLEAR!!'].forEach((ch, i) => {
+    const font = `bold ${13 + (i * 7) % 9}px ${FONTS[i % FONTS.length]}`, y = 24 + Math.sin(i * 1.7) * 3;
+    g.font = font; const cw = g.measureText(ch).width;
+    for (let k = 5; k > 0; k--) txt(ch, lx + k * 0.5, y + k * 0.5, { font, fill: '#3a005a', align: 'left' });   // extrusion
+    txt(ch, lx, y, { font, fill: RAINBOW[i % RAINBOW.length], stroke: i % 3 ? '#000' : '#fff', lw: 1, align: 'left', rot: (i % 2 ? 0.08 : -0.06) });
+    lx += cw * 0.95 + (ch === ' ' ? 2 : 0);
+  });
 
-  for (let i = 0; i <= levelNo; i++) {            // cleared: crossed out in red marker
-    const p = PLACES[i];
-    for (let k = 0; k < 2; k++) { scrawl([[p.x - 22, p.y - 20], [p.x + 22, p.y + 18]], '#ff1010', 3); scrawl([[p.x + 22, p.y - 20], [p.x - 22, p.y + 18]], '#ff1010', 3); }
-  }
+  // the stats: one is a green terminal, the other is pink italic with a yellow shadow that's too far away
+  txt(`HORSES_SLAYED=${P.kills}/${P.total}`, W - 4, 13, { font: '7px "Courier New", monospace', fill: '#33ff33', box: '#000', align: 'right' });
+  txt(`Evil Tokens: ${tokens}`, W - 6, 26, { font: 'italic 8px "Times New Roman", serif', fill: '#ff66cc', shadow: [2.5, 2, '#ffff00'], align: 'right' });
+
+  // the three labels, each like a different person made it
+  const [farm, forest, city] = PLACES;
+  txt('THE FARM', farm.x - 4, farm.y + 36, { font: '11px Impact, sans-serif', fill: '#fff', stroke: '#c00', lw: 2.5, sx: 0.8, sy: 1.6, rot: 0.05 });
+  txt('the forest', forest.x + 6, forest.y + 34, { font: '9px Papyrus, fantasy', fill: '#7cff5c', shadow: [1, 1, '#004400'], rot: -0.04 });
+  txt('The City', city.x, city.y + 38, { font: 'bold 9px "Times New Roman", serif', fill: '#3355ff', under: true, box: '#ffffff' });
+
+  // cleared levels, each scribbled out in a different pen
+  const PENS = [
+    p => { for (let k = 0; k < 2; k++) { scrawl([[p.x - 22, p.y - 20], [p.x + 22, p.y + 18]], '#ff1010', 3); scrawl([[p.x + 22, p.y - 20], [p.x - 22, p.y + 18]], '#ff1010', 3); } },   // red marker X
+    p => { let s3 = 5; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; const pts = [];                                                             // blue biro scribble
+      for (let k = 0; k < 40; k++) pts.push([p.x - 24 + r3() * 48, p.y - 18 + r3() * 36]); scrawl(pts, '#1030c0', 0.8); },
+    p => { scrawl([[p.x - 26, p.y], [p.x + 26, p.y]], '#ccff00', 9, 0.55); txt('DONE', p.x, p.y + 4, { font: 'bold 12px "Comic Sans MS", cursive', fill: '#000', rot: -0.2 }); },  // highlighter + DONE
+  ];
+  for (let i = 0; i <= levelNo; i++) PENS[i % PENS.length](PLACES[i]);
   const here = PLACES[levelNo];
-  say2('you are here', here.x, here.y - 30, '#fff', 6.5, -0.12);
+  txt('you are here', here.x - 10, here.y - 28, { font: '6px "Courier New", monospace', fill: '#000', box: '#ffff99', rot: -0.1 });
+  scrawl([[here.x - 6, here.y - 25], [here.x - 2, here.y - 14]], '#000', 1);
 
-  const nx = PLACES[levelNo + 1], hover = mapHit(mapMouse, levelNo + 1);   // next: circled, blinking, with a bouncing arrow
+  // the next level: a highlighter circle, a starburst sticker, and WordArt CLICK HERE with an arrow
+  const nx = PLACES[levelNo + 1], hover = mapHit(mapMouse, levelNo + 1);
   if (Math.floor(now * 3) % 2 === 0 || hover) {
     const ring = []; for (let k = 0; k <= 26; k++) { const a = k / 24 * Math.PI * 2 - 0.4; ring.push([nx.x + Math.cos(a) * (32 + k * 0.2), nx.y + Math.sin(a) * 27]); }
-    scrawl(ring, '#000', hover ? 5 : 4); scrawl(ring, hover ? '#ffe14a' : '#ff1010', hover ? 3 : 2);
+    scrawl(ring, '#ffff00', hover ? 9 : 7, 0.5); scrawl(ring, hover ? '#ff00ff' : '#ff1010', 1.5);
   }
+  const sx0 = nx.x - 30, sy0 = nx.y - 22, spin = now * 0.6;                       // starburst sticker
+  g.fillStyle = '#ffe600'; g.strokeStyle = '#ff0000'; g.lineWidth = 1; g.beginPath();
+  for (let k = 0; k < 24; k++) { const a = spin + k / 24 * Math.PI * 2, rr = k % 2 ? 9 : 15; g.lineTo(X(sx0 + Math.cos(a) * rr), Y(sy0 + Math.sin(a) * rr)); }
+  g.closePath(); g.fill(); g.stroke();
+  txt('NEW', sx0, sy0 - 1, { font: 'bold 7px "Comic Sans MS", cursive', fill: '#ff0000', rot: -0.3 });
+  txt('LEVEL!!', sx0, sy0 + 5, { font: 'bold 5px "Comic Sans MS", cursive', fill: '#ff0000', rot: -0.3 });
   const bob = Math.abs(Math.sin(now * 5)) * 5, ax = nx.x + 26, ay = nx.y - 30 - bob;
-  for (const [col, lw] of [['#000', 4], ['#ff1010', 2]]) { scrawl([[ax + 14, ay - 10], [ax, ay]], col, lw); scrawl([[ax + 6, ay - 1], [ax, ay], [ax + 2, ay - 6]], col, lw); }
-  say2('CLICK HERE', Math.min(W - 30, ax + 20), ay - 13, '#ffe14a', 9, 0.1);
+  for (const [col, lw] of [['#000', 4], ['#00ffff', 2]]) { scrawl([[ax + 14, ay - 10], [ax, ay]], col, lw); scrawl([[ax + 6, ay - 1], [ax, ay], [ax + 2, ay - 6]], col, lw); }
+  const cx0 = Math.min(W - 32, ax + 18), cy0 = ay - 13, grad = g.createLinearGradient(X(cx0 - 25), 0, X(cx0 + 25), 0);
+  RAINBOW.forEach((c, i) => grad.addColorStop(i / (RAINBOW.length - 1), c));
+  for (let k = 4; k > 0; k--) txt('CLICK HERE', cx0 + k * 0.6, cy0 + k * 0.6, { font: '10px Impact, sans-serif', fill: '#222', skew: -0.35, sy: 1.3 });
+  txt('CLICK HERE', cx0, cy0, { font: '10px Impact, sans-serif', fill: grad, stroke: '#fff', lw: 1, skew: -0.35, sy: 1.3 });
   cv.style.cursor = hover ? 'pointer' : 'default';
 
-  if (now - mapNoAt < 1.4) { g.save(); g.translate((r() - 0.5) * 4, 0); say2(`NO. CLICK ${nx.label}.`, W / 2, VH - 10, '#ff2a1a', 11); g.restore(); }
-  else say2(`click ${nx.label.toLowerCase()} to go there`, W / 2, VH - 10, '#fff', 7);
+  const label = nx.label.toLowerCase();
+  if (now - mapNoAt < 1.4) txt(`NO!!! CLICK ${nx.label}.`, W / 2 + (r() - 0.5) * 5, VH - 9, { font: '13px Impact, sans-serif', fill: '#ff0000', box: '#ffff00', rot: (r() - 0.5) * 0.1 });
+  else txt(`click ${label} to go there`, W / 2 + 8, VH - 9, { font: '7px "Comic Sans MS", cursive', fill: '#c8c8c8', box: '#66ff00', rot: 0.02 });
   g.restore();
 }
