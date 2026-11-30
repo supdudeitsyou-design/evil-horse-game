@@ -31,9 +31,9 @@ ctx.LEVELS.forEach(({ name, map: L }, n) => {
   assert(open.seen.has(find("Z")[0].join()), `${name}: boss spawn Z is not reachable even with the gate open`);
   // horses must be killable without the gate (their death is what makes the token); pickups may sit inside the boss area as a reward
   L.forEach((r, y) => [...r].forEach((c, x) => {
-    if ("hf".includes(c)) assert(seen.has(x + "," + y), `${name}: horse '${c}' at ${x},${y} is walled off or behind the gate`);
+    if ("hfm".includes(c)) assert(seen.has(x + "," + y), `${name}: horse '${c}' at ${x},${y} is walled off or behind the gate`);
     if ("+a".includes(c)) assert(open.seen.has(x + "," + y), `${name}: pickup '${c}' at ${x},${y} is unreachable`);
   }));
-  const hs = [...L.join("")].filter(c => "hf".includes(c)).length;
+  const hs = [...L.join("")].filter(c => "hfm".includes(c)).length;
   console.log(`level ${n + 1} ${name} ok: ${W}x${H}, exit reachable, boss sealed behind the gate, ${hs} horses, ${[...L.join("")].filter(c => c === "a").length} shells, ${[...L.join("")].filter(c => c === "+").length} oil cans`);
 });

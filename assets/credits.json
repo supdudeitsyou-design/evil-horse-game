@@ -464,7 +464,7 @@
   "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"
  },
  "tools/models/sun-face.jpg": {
-  "title": "Face photo used as the sun",
+  "title": "Face photo used as the sun and the final boss",
   "author": "supplied by the user (photo); sky painted by tools/make_evil_sky.py",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"
@@ -536,5 +536,17 @@
   "author": "supplied by the user",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
+ },
+ "assets/textures/sky/evil_sky_empty.png": {
+  "title": "The evil sky without the face (level 3)",
+  "author": "supplied by the user (photo); sky painted by tools/make_evil_sky.py",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"
+ },
+ "assets/sprites/boss_face.png": {
+  "title": "The final boss: the face from the sky, at full size",
+  "author": "supplied by the user (photo); sky painted by tools/make_evil_sky.py",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"
  }
 }

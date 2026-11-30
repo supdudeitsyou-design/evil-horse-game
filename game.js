@@ -22,7 +22,7 @@ const SRC = {
   sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
   bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
   xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
-  boss: ['assets/sprites/boss.png'], token: ['assets/ui/token.png'], // the huge horse and the Evil Token (crisp, ui.js)
+  boss: ['assets/sprites/boss.png'], bossFace: ['assets/sprites/boss_face.png'], token: ['assets/ui/token.png'], skyEmpty: ['assets/textures/sky/evil_sky_empty.png', 1024, 512], // the huge horse and the Evil Token (crisp, ui.js)
   health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
@@ -36,6 +36,10 @@ function missing(w, h) { // magenta checker if a file fails to load
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = (x + y) % 16 ? '#f0f' : '#000'; g.fillRect(x, y, 8, 8); }
   return c;
+}
+function tintSheet(src, color) { // the mini (blue) and green horses: the horse sheet washed over with a colour
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.72; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c;
 }
 const loaded = Promise.all(Object.entries(SRC).map(([name, [path, w, h]]) => new Promise(done => {
   const img = new Image();
@@ -79,7 +83,7 @@ function initAudio() {
 let map, P, things, mode = 'title', levelNo = 0, tokens = 0, bossSpawn = null, tokenAt = -99, msg = null;
 const TOKEN_SECS = 4.2;                              // how long the Evil Token animation freezes the game
 const zbuf = new Float32Array(W);
-const isHorse = t => t.kind === 'horse' || t.kind === 'firehorse';
+const isHorse = t => t.kind === 'horse' || t.kind === 'firehorse' || t.kind === 'minihorse' || t.kind === 'greenhorse';
 const isEnemy = t => isHorse(t) || t.kind === 'boss';
 const clock = () => performance.now() / 1000;
 function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay, until: clock() + delay + secs }; } // banner drawn by ui.js
@@ -99,6 +103,7 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'Z') bossSpawn = at;
     else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.8 }); // size = drawn height only
     else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.8 });
+    else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 20, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
     else return;
@@ -138,11 +143,20 @@ function damage(n) {
   P.hp -= n; P.hurt = 0.6; sfx('hurt');
   if (P.hp <= 0) { P.hp = 0; mode = 'dead'; document.exitPointerLock?.(); }
 }
+function roomOf(p) { // every cell reachable from p while the gate is still shut: the boss's own area, where his waves must appear
+  const seen = new Set([Math.floor(p.x) + ',' + Math.floor(p.y)]), q = [[Math.floor(p.x), Math.floor(p.y)]];
+  for (let i = 0; i < q.length; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = q[i][0] + dx, y = q[i][1] + dy;
+    if (!seen.has(x + ',' + y) && !blockedBy(x + 0.5, y + 0.5)) { seen.add(x + ',' + y); q.push([x, y]); }
+  }
+  return seen;
+}
 function awardToken() { // every horse is dead: you get the Evil Token, and the boss wakes up in his own arena
   P.gotToken = true; tokens++; tokenAt = clock();
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
-  const hp = 450 + 200 * levelNo;
-  if (bossSpawn) things.push({ ...bossSpawn, kind: 'boss', hp, maxhp: hp, size: 3.2, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
+  const face = levelNo === 2, hp = BOSS_HP[levelNo];                                // level 3's boss is the man from the sky
+  if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: face ? 'THE MAN IN THE SKY' : 'THE HORSE', sprite: face ? 'bossFace' : 'boss', sz: face ? 12 : 4.6, size: face ? 12 : 4.6, hitR: face ? 4.6 : 0,
+    speed: 1.5 + 0.25 * levelNo, dmg: 45, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
 function openGate() { // the Evil Token opens the boss area; the boss (already waiting inside) wakes up
@@ -153,9 +167,40 @@ function hurtHorse(t, n) {
   t.hp -= n; t.state = 'chase';
   if (t.hp <= 0) {
     t.state = 'dead'; sfx('die');
-    if (t.kind === 'boss') { P.bossDead = true; say('THE DOOR IS OPEN', 3); }
-    else if (++P.kills === P.total) awardToken();
-  } else { t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7); }
+    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOOR IS OPEN', 3); } }
+    else if (!t.minion && ++P.kills === P.total) awardToken();
+  } else {
+    t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
+    if (t.kind === 'boss' && !t.minion) while (t.waves < t.nWaves && t.hp <= t.maxhp * (1 - (t.waves + 1) / (t.nWaves + 1))) summonWave(t, t.waves++);
+  }
+}
+// The boss's waves, in order. Each level lists its own: level 1 has three, level 2 adds the green horse, level 3 has five and ends
+// with two boss horses. A wave fires at evenly spaced health thresholds (75/50/25%, 80/60/40/20%, ...) and drops a little ammo.
+const WAVE_TYPES = {
+  horse: { kind: 'horse', n: 4, hp: 60, size: 0.8, label: 'HORSES' },
+  fire: { kind: 'firehorse', n: 3, hp: 45, size: 0.8, label: 'FIRE HORSES' },
+  mini: { kind: 'minihorse', n: 6, hp: 20, size: 0.4, label: 'MINI HORSES', meet: 0 },     // the farm boss introduces the blue horses
+  green: { kind: 'greenhorse', n: 3, hp: 3, size: 1.6, label: 'GREEN HORSES', meet: 1 },  // the stable boss introduces the green ones: hp 3 = three shots
+  bosses: { kind: 'boss', n: 2, hp: 500, size: 3.4, label: 'THE TWO BOSS HORSES' },
+};
+const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green'], ['horse', 'fire', 'mini', 'green', 'bosses']];
+const BOSS_HP = [900, 2000, 5000];                   // each boss is tougher than the last; the final one has a huge pile
+function summonWave(boss, w) {
+  const type = WAVE_TYPES[LEVEL_WAVES[levelNo][w]];
+  say(`WAVE ${w + 1} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, 2.5); sfx('neigh', 1);
+  const spot = () => {                                                              // somewhere free in the boss's line of sight
+    for (let k = 0; k < 60; k++) {
+      const a = Math.random() * 6.283, r = 2.5 + Math.random() * 3 + Math.max(0, boss.sz - 6), x = boss.x + Math.cos(a) * r, y = boss.y + Math.sin(a) * r;
+      if (![[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].some(([dx, dy]) => blockedBy(x + dx, y + dy)) && boss.room.has(Math.floor(x) + ',' + Math.floor(y)) && sees(boss, { x, y })) return [x, y];
+    }
+    return [boss.x, boss.y];
+  };
+  for (let i = 0; i < type.n; i++) {
+    const [x, y] = spot();
+    if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 35, hp: type.hp, maxhp: type.hp, minion: true, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
+    else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
+  }
+  for (let i = 0; i < levelNo + 2; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }   // more ammo on the harder fights
 }
 function bfsPath(a, b) { // shortest walkable route between two things, as a list of [x,y] cells (the boss is too big to cut corners)
   const w = map[0].length, h = map.length, sx = Math.floor(a.x), sy = Math.floor(a.y), gx = Math.floor(b.x), gy = Math.floor(b.y);
@@ -173,29 +218,39 @@ function bfsPath(a, b) { // shortest walkable route between two things, as a lis
   const path = []; for (let c = goal; c !== prev[c]; c = prev[c]) path.push([c % w, (c / w) | 0]);
   return path.concat([[sx, sy]]).reverse();
 }
-function bossStep(t, dt, d) { // huge and very slow: follows the shortest route, one heavy hit when he reaches you
+function bossStep(t, dt, d) { // huge: follows the shortest route and hits very hard when he reaches you
   if (!P.gateOpen) return;                                                         // asleep behind the gate until the token opens it
-  if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); return; } // slumps to the floor
-  t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = 3.2 + 0.12 * Math.sin(clock() * 1.4);
+  if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); t.z = 0; return; } // slumps to the floor
+  t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = t.sz + 0.15 * Math.sin(clock() * 1.4);
+  if (t.sprite === 'bossFace') t.z = 0.5 + 0.12 * Math.sin(clock() * 1.1);         // the face hovers
   if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
   const next = t.path && t.path.length > 1 ? t.path[1] : null, tx = next ? next[0] + 0.5 : P.x, ty = next ? next[1] + 0.5 : P.y;
-  const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1, sp = 0.8 + 0.15 * levelNo;
-  if (d > 1.5) move(t, dx / dd * sp * dt, dy / dd * sp * dt, 0.4);
-  if (d < 1.9 && t.cd <= 0) { t.cd = 1.4; damage(28); sfx('neigh', 1); }
+  const dx = tx - t.x, dy = ty - t.y, dd = Math.hypot(dx, dy) || 1;
+  const reach = Math.min(t.sz * 0.48, 3.6);                                         // reach stops growing with size: the face is huge, his bite is not
+  if (d > reach) move(t, dx / dd * t.speed * dt, dy / dd * t.speed * dt, 0.4);
+  if (d < reach + 0.4 && t.cd <= 0) { t.cd = 1.2; damage(t.dmg); sfx('neigh', 1); }
 }
 function shoot() {
   if (P.cd > 0) return;
   if (P.ammo <= 0) { sfx('click'); P.cd = 0.3; return; }
   P.ammo--; P.cd = 0.8; P.flash = 0.12; sfx('shot');
   for (const t of things) if (isHorse(t) && t.state === 'idle' && Math.hypot(t.x - P.x, t.y - P.y) < 12) t.state = 'chase';
-  const a0 = Math.atan2(P.dy, P.dx);
+  const a0 = Math.atan2(P.dy, P.dx), dodged = new Map(), onceHit = new Set(); // dodged: mini horse -> did it jump this shot
   for (let i = 0; i < 7; i++) { // pellets
     const a = a0 + (Math.random() - 0.5) * 0.12, rx = Math.cos(a), ry = Math.sin(a);
     let best = null, bd = castRay(P.x, P.y, rx, ry).dist;
     for (const t of things) {
-      if (!isEnemy(t) || t.hp <= 0) continue;
+      if (!isEnemy(t) || t.hp <= 0 || t.state === 'dead') continue;
       const ex = t.x - P.x, ey = t.y - P.y, along = ex * rx + ey * ry;
-      if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? 0.9 : 0.35)) { best = t; bd = along; }
+      if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? t.hitR || t.sz * 0.35 : t.kind === 'greenhorse' ? 0.6 : t.kind === 'minihorse' ? 0.25 : 0.35)) { best = t; bd = along; }
+    }
+    if (best && best.kind === 'greenhorse') {                                      // big and tough: one hit per shot however many pellets land
+      if (!onceHit.has(best)) { onceHit.add(best); hurtHorse(best, 1); }
+      continue;
+    }
+    if (best && best.kind === 'minihorse') {
+      if (!dodged.has(best)) { const jumps = Math.random() < 0.15; dodged.set(best, jumps); if (jumps) { best.jump = 0.45; sfx('pickup'); } }
+      if (dodged.get(best)) continue;                                              // it jumped: this shot does nothing to it
     }
     if (best) hurtHorse(best, 10 + Math.random() * 6);
   }
@@ -245,25 +300,26 @@ function update(dt) {
     if (t.kind === 'boss') { bossStep(t, dt, d); continue; }
     if (t.state === 'dead') continue;
     t.cd -= dt; t.pain -= dt; t.attack -= dt;
+    if (t.jump > 0) { t.jump -= dt; t.z = t.jump > 0 ? 0.55 * Math.sin(Math.PI * (1 - t.jump / 0.45)) : 0; } // the dodge hop
     if (t.state === 'idle') {
       if (d < 14 && sees(t, P)) { t.state = 'chase'; sfx('neigh', Math.max(0.2, 1 - d / 14)); }
       continue;
     }
     if (t.pain > 0) continue;
-    const fire = t.kind === 'firehorse';
-    if (!fire && d < 0.9) { // bite/kick
+    const fire = t.kind === 'firehorse', mini = t.kind === 'minihorse', green = t.kind === 'greenhorse';
+    if (!fire && d < (mini ? 0.6 : green ? 1.3 : 0.9)) { // bite/kick
       t.vx = t.vy = 0;
-      if (t.cd <= 0) { t.cd = 1; t.attack = 0.35; damage(5 + Math.random() * 5); }
+      if (t.cd <= 0) { t.cd = mini ? 0.7 : green ? 1.1 : 1; t.attack = 0.35; damage(mini ? 3 + Math.random() * 3 : green ? 12 + Math.random() * 8 : 5 + Math.random() * 5); }
       continue;
     }
     if (fire && d < 9 && t.cd <= 0 && sees(t, P)) {
       t.cd = 1.8 + Math.random(); t.attack = 0.4; sfx('spit', 0.6);
       things.push({ kind: 'fireball', x: t.x, y: t.y, vx: ex / d * 5, vy: ey / d * 5, size: 0.42, z: 0.3 }); // size = drawn height only (the bottle is bigger than the old fireball)
     }
-    if (d > (fire ? 3 : 0.8)) {
-      const sp = fire ? 1.4 : 2.4;
+    if (d > (fire ? 3 : mini ? 0.55 : green ? 1.2 : 0.8)) {
+      const sp = fire ? 1.4 : mini ? 3.7 : green ? 2.0 : 2.4;
       t.vx = ex / d * sp; t.vy = ey / d * sp; t.anim += dt * (fire ? 6 : 9);
-      move(t, t.vx * dt, t.vy * dt, 0.3);
+      move(t, t.vx * dt, t.vy * dt, mini ? 0.2 : green ? 0.45 : 0.3);
     }
   }
 }
@@ -274,7 +330,7 @@ let floorPat;
 // where the player stands relative to the way the horse faces. The r* fields are drawing bookkeeping only.
 function spriteFor(t, now) {
   if (!isHorse(t)) {
-    const img = IMG[t.kind];
+    const img = IMG[t.sprite || t.kind];
     if (t.kind === 'fireball') return [img, (Math.floor(now * 14) % 8) * 48, 0, 48, 48, false]; // a Fireball bottle, tumbling
     return [img, 0, 0, img.width, img.height, false];
   }
@@ -286,7 +342,7 @@ function spriteFor(t, now) {
   if (t.face === undefined) t.face = t.anim * Math.PI; // sleeping horses face a random way
   const since = (key, on) => { if (on && !t[key + 'On']) t[key + 'At'] = now; t[key + 'On'] = on; return now - t[key + 'At']; };
   const dead = t.state === 'dead', hurt = since('rpain', t.pain > 0), kick = since('rattack', t.attack > 0), died = since('rdead', dead);
-  const name = dead ? 'death' : t.pain > 0 ? 'pain' : t.attack > 0 ? 'attack' : moved ? (t.kind === 'horse' ? 'run' : 'walk') : 'idle';
+  const name = dead ? 'death' : t.pain > 0 ? 'pain' : t.attack > 0 ? 'attack' : moved ? (t.kind === 'firehorse' ? 'walk' : 'run') : 'idle';
   const a = sheet.animations[name];
   const clock = { death: died, pain: hurt, attack: kick }[name] ?? now + t.anim; // t.anim: random per-horse phase
   const frame = a.loop ? Math.floor(clock * a.fps) % a.frames : Math.min(a.frames - 1, Math.floor(clock * a.fps));
@@ -302,7 +358,7 @@ function text(s, x, y, size, color, align = 'center', font = 'Impact, "Arial Bla
 }
 
 function drawSky(h) {
-  const sky = IMG.sky, fov = 2 * Math.atan(PLANE), sw = sky.width * fov / (2 * Math.PI);
+  const sky = LEVELS[levelNo].emptySky ? IMG.skyEmpty : IMG.sky, fov = 2 * Math.atan(PLANE), sw = sky.width * fov / (2 * Math.PI);
   let sx = ((Math.atan2(P.dy, P.dx) - fov / 2) / (2 * Math.PI) * sky.width) % sky.width; if (sx < 0) sx += sky.width;
   const top = sky.height * 0.2, sh = sky.height * 0.5 - top, first = Math.min(sw, sky.width - sx);
   ctx.drawImage(sky, sx, top, first, sh, 0, 0, W * first / sw, h);
@@ -409,6 +465,8 @@ fitScreen(); addEventListener('resize', fitScreen); // ui.js: canvas pixels = di
 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH); text('loading...', SW / 2, SH / 2, 12, '#fff');
 loaded.then(() => {
   floorPat = viewCtx.createPattern(IMG.floor, 'repeat');
+  SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
+  IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');
   buildUI(); // ui.js
   reset();
   requestAnimationFrame(frame);

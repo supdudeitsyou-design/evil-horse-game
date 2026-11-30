@@ -51,32 +51,37 @@ def sun(base):
     glow = Image.alpha_composite(rays.filter(ImageFilter.GaussianBlur(2)), halo.filter(ImageFilter.GaussianBlur(8))).crop((W, 0, 2 * W, H))
     base.alpha_composite(glow)
 
-def face():
+def face(w=FACE_W, h=FACE_H, eye=(3.9, 2.6), blur=10):
     im = Image.open(os.path.join(ROOT, "tools", "models", "sun-face.jpg")).convert("RGB")
     im = im.crop((430, 1130, 1150, 1850))                                    # hair, eyes, nose, mouth of the low-angle shot
     im = ImageOps.autocontrast(im, cutoff=1); im = ImageEnhance.Contrast(im).enhance(1.35)
     r, g, b = im.split()
     red = Image.merge("RGB", (r.point(lambda v: min(255, int(v * 1.25))), g.point(lambda v: int(v * 0.45)), b.point(lambda v: int(v * 0.3))))
-    im = red.resize((FACE_W, FACE_H), Image.LANCZOS).convert("RGBA")
-    mask = Image.new("L", (FACE_W * 4, FACE_H * 4), 0); ImageDraw.Draw(mask).ellipse((4, 4, FACE_W * 4 - 4, FACE_H * 4 - 4), fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(10)).resize((FACE_W, FACE_H), Image.LANCZOS)
+    im = red.resize((w, h), Image.LANCZOS).convert("RGBA")
+    mask = Image.new("L", (w * 4, h * 4), 0); ImageDraw.Draw(mask).ellipse((4, 4, w * 4 - 4, h * 4 - 4), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(blur)).resize((w, h), Image.LANCZOS)
     im.putalpha(mask)
     d = ImageDraw.Draw(im)
     for fx, fy in ((0.325, 0.685), (0.69, 0.665)):                            # measured on the photo: his real eyes, as fractions of the crop
-        ex, ey = FACE_W * fx, FACE_H * fy
-        d.ellipse((ex - 3.9, ey - 2.6, ex + 3.9, ey + 2.6), fill=(255, 235, 60, 255)); d.ellipse((ex - 1.9, ey - 1.5, ex + 1.9, ey + 1.5), fill=(255, 20, 0, 255))
+        ex, ey = w * fx, h * fy; hw, hh = eye
+        d.ellipse((ex - hw, ey - hh, ex + hw, ey + hh), fill=(255, 235, 60, 255)); d.ellipse((ex - hw / 2, ey - hh * 0.58, ex + hw / 2, ey + hh * 0.58), fill=(255, 20, 0, 255))
     return im
 
 def build():
     sky = gradient(); clouds(sky); sky = sky.convert("RGBA"); sun(sky)
+    empty = sky.copy()                                                         # same sky, same red sun glow, but nobody in it (level 3: he has come down)
     f = face(); sky.alpha_composite(f, (SUN_X - FACE_W // 2, SUN_Y - FACE_H // 2))
+    empty.convert("RGB").save(os.path.join(ROOT, "assets", "textures", "sky", "evil_sky_empty.png"), optimize=True)
+    boss = face(360, 360, eye=(26, 17), blur=6); boss.save(os.path.join(ROOT, "assets", "sprites", "boss_face.png"), optimize=True)
     out = os.path.join(ROOT, "assets", "textures", "sky", "evil_sky.png")
     sky.convert("RGB").save(out, optimize=True); print("sky", sky.size, os.path.getsize(out) // 1024, "KB")
     log_path = os.path.join(ROOT, "assets", "credits.json"); log = json.load(open(log_path))
     who = {"author": "supplied by the user (photo); sky painted by tools/make_evil_sky.py", "source": "supplied by the user in chat",
            "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"}
     log["assets/textures/sky/evil_sky.png"] = {"title": "Evil sky with the face as a blood-red sun", **who}
-    log["tools/models/sun-face.jpg"] = {"title": "Face photo used as the sun", **who}
+    log["tools/models/sun-face.jpg"] = {"title": "Face photo used as the sun and the final boss", **who}
+    log["assets/textures/sky/evil_sky_empty.png"] = {"title": "The evil sky without the face (level 3)", **who}
+    log["assets/sprites/boss_face.png"] = {"title": "The final boss: the face from the sky, at full size", **who}
     json.dump(log, open(log_path, "w"), indent=1)
     import importlib.util
     spec = importlib.util.spec_from_file_location("ft", os.path.join(ROOT, "tools", "fetch_textures.py"))
