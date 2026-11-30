@@ -530,5 +530,11 @@
   "author": "supplied by the user",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
+ },
+ "assets/sprites/gate.png": {
+  "title": "Boss gate: CC0 planks (Poly Haven old_planks_02) with the user-supplied token emblem",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
  }
 }

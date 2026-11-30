@@ -114,7 +114,7 @@ function bossBarAndMessages(g, now) {
     g.drawImage(IMG.token, VX + 3, VY + 15, 11, 11); outlined(g, 'x' + held, VX + 16, VY + 24, '#ffe14a', `8px ${JANK.num}`, 'left');
   }
   const boss = things.find(t => t.kind === 'boss' && t.state !== 'dead');
-  if (boss && !showing) {                                                                                                 // boss health bar along the bottom of the view
+  if (boss && !showing && P.gateOpen) {                                                                                                 // boss health bar along the bottom of the view
     const x = VX + 26, y = VY + VH - 12, w = W - 52;
     outlined(g, 'THE HORSE', VX + W / 2, y - 3, '#ff3a2a', `9px ${JANK.num}`);
     g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = '#400'; g.fillRect(x, y, w, 5);

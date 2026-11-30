@@ -1,6 +1,6 @@
-// Three levels. Each is a text map. Kill every horse to get the Evil Token; that wakes the boss in his own arena; kill him to unlock the exit.
+// Three levels. Each is a text map. Kill every horse to get the Evil Token; use it on the boss gate to wake him in his own arena; kill him to unlock the exit.
 // # treeline / outer wall   % fences, stall dividers, hay, tombstones   & trees and corn   B planks (barn, stables, mausoleum)   H rusty planks (house, silo, crypt, arenas)
-// X exit (locked until the boss is dead)   Z boss spawn   P player start   h horse   f fire horse (throws Fireball bottles)   + 5W-30 oil can (health)   a shells
+// G boss gate (walk into it with the Evil Token to open it)   X exit (locked until the boss is dead)   Z boss spawn   P player start   h horse   f fire horse (throws Fireball bottles)   + 5W-30 oil can (health)   a shells
 var LEVELS = [
   { name: 'THE EVIL HORSE FARM', map: [
     "####################################################",
@@ -36,9 +36,9 @@ var LEVELS = [
     "#....H..a.H.f+.H...&..&....h&..&.....H............H#",
     "#....H...hH........&..&.....&..&.....H............H#",
     "#....H.....H.........................H............H#",
-    "#....H.....H...H...&..&.....&.a&...HH.............H#",
-    "#....H.....H...H...................HH.......Z.....H#",
-    "#....HHHHHHHHHHH..................................H#",
+    "#....H.....H...H...&..&.....&.a&...HHG............H#",
+    "#....H.....H...H...................HHG......Z.....H#",
+    "#....HHHHHHHHHHH.....................G............H#",
     "##.&&.....#....%%........a.......+...H............H#",
     "#...&#.....#...%%......#..P....&.....H............H#",
     "#.&#...............&.................HHHHHHHHHHHHHH#",
@@ -72,7 +72,7 @@ var LEVELS = [
     "BB...h..B......B......Ba.....B...h..B...f..BBB",
     "BB......B.....%B...f..B.....%B.+....B......BBB",
     "BB......B...a..B......B......B......B......BBB",
-    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB......BBB",
+    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBGGGGGGBBB",
     "BBBBBBBBBBBBBBBBBBBBBB.....................BBB",
     "BBBBBBBBBBBBBBBBBBBBBB.....................BBB",
     "BBBBBBBBBBBBBBBBBBBBBB..........Z..........BBB",
@@ -91,7 +91,7 @@ var LEVELS = [
     "#..%.............B...............B...............#",
     "#...........h....B............+..B...a........f..#",
     "#......%........%B...............B...........%...#",
-    "#......%+.....a..BBBBBBB...BBBBBBB......h........#",
+    "#......%+.....a..BBBBBBBGGGBBBBBBB......h........#",
     "#................................................#",
     "#...................%.%.......h.......%.......&..#",
     "#...................&.....%..................a...#",

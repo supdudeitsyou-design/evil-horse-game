@@ -7,7 +7,7 @@ const cv = document.getElementById('game'), screenCtx = cv.getContext('2d');
 const view = document.createElement('canvas'); view.width = W; view.height = VH;
 const viewCtx = view.getContext('2d');
 let ctx = screenCtx; // everything draws through ctx; render() points it at the view and back
-const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5' };
+const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5', 'G': 'wall6' }; // G: the boss gate, opened with the Evil Token
 
 // name: [path, shrink-to width, height]  (shrinking is what makes it look cheap)
 const SRC = {
@@ -16,6 +16,7 @@ const SRC = {
   wall3: ['assets/textures/bark/bark_platanus.jpg', 64, 64],
   wall4: ['assets/textures/barn/old_planks_02.jpg', 64, 64],                // barn
   wall5: ['assets/textures/barn/distressed_painted_planks.jpg', 64, 64],    // farmhouse, silo, tractor
+  wall6: ['assets/sprites/gate.png', 64, 64],                               // the locked boss gate, with the token's emblem
   exit: ['assets/sprites/exit_wall.png', 64, 64],
   floor: ['assets/textures/ground/burned_ground_01.jpg', 64, 64],
   sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
@@ -90,6 +91,7 @@ function reset(next) { // next: carry health and ammo into the next level
   map = LEVELS[levelNo].map.map(r => r.split(''));
   P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false };
   things = []; bossSpawn = null; tokenAt = -99;
+  P.gateOpen = !map.some(r => r.includes('G'));
   say(LEVELS[levelNo].name, 3);
   map.forEach((row, y) => row.forEach((c, x) => {
     const at = { x: x + 0.5, y: y + 0.5 };
@@ -141,7 +143,11 @@ function awardToken() { // every horse is dead: you get the Evil Token, and the 
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
   const hp = 450 + 200 * levelNo;
   if (bossSpawn) things.push({ ...bossSpawn, kind: 'boss', hp, maxhp: hp, size: 3.2, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
-  say('SOMETHING HUGE WAKES UP', 3, TOKEN_SECS);
+  say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
+}
+function openGate() { // the Evil Token opens the boss area; the boss (already waiting inside) wakes up
+  P.gateOpen = true; map.forEach(r => r.forEach((c, x) => { if (c === 'G') r[x] = '.'; }));
+  sfx('die'); sfx('neigh', 1); say('THE TOKEN OPENS THE GATE - SOMETHING HUGE WAKES UP', 3.5);
 }
 function hurtHorse(t, n) {
   t.hp -= n; t.state = 'chase';
@@ -168,6 +174,7 @@ function bfsPath(a, b) { // shortest walkable route between two things, as a lis
   return path.concat([[sx, sy]]).reverse();
 }
 function bossStep(t, dt, d) { // huge and very slow: follows the shortest route, one heavy hit when he reaches you
+  if (!P.gateOpen) return;                                                         // asleep behind the gate until the token opens it
   if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); return; } // slumps to the floor
   t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = 3.2 + 0.12 * Math.sin(clock() * 1.4);
   if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
@@ -208,10 +215,13 @@ function update(dt) {
   const len = Math.hypot(mx, my);
   if (len) {
     mx *= 3.2 * dt / len; my *= 3.2 * dt / len; P.bob += dt * 10;
-    if (move(P, mx, my, 0.25) === 'X') {
+    const bump = move(P, mx, my, 0.25);
+    if (bump === 'X') {
       if (!P.bossDead) say(P.gotToken ? 'THE DOOR IS LOCKED - KILL THE BOSS' : 'THE DOOR IS LOCKED - KILL EVERY HORSE', 2);
       else if (levelNo + 1 < LEVELS.length) { levelNo++; reset(true); }
       else { mode = 'win'; document.exitPointerLock?.(); }
+    } else if (bump === 'G') {
+      if (P.gotToken) openGate(); else say('THE BOSS GATE NEEDS AN EVIL TOKEN - KILL EVERY HORSE', 2);
     }
   }
   if (keys.Space || keys.mouse) shoot();

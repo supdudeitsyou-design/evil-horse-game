@@ -67,17 +67,28 @@ def evil_gif():
     pal[0].save(os.path.join(ROOT, "assets", "ui", "evil.gif"), save_all=True, append_images=pal[1:], duration=durs, loop=0, transparency=255, disposal=2)
     print("evil.gif", frames[0].size, len(frames), "frames")
 
+def gate():
+    """The locked boss gate: dark CC0 planks, iron bands and the red token emblem. Needs token.png, so it runs after token()."""
+    planks = Image.open(os.path.join(ROOT, "assets", "textures", "barn", "old_planks_02.jpg")).convert("RGB").resize((128, 128), Image.LANCZOS)
+    planks = Image.eval(planks, lambda v: int(v * 0.7)); d = ImageDraw.Draw(planks)
+    for y in (14, 100): d.rectangle((0, y, 127, y + 12), fill=(28, 24, 24)); d.line((0, y, 127, y), fill=(90, 80, 80))
+    for x in (10, 118):
+        for y in (20, 106): d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(120, 110, 105))
+    planks = planks.convert("RGBA"); planks.alpha_composite(Image.open(os.path.join(ROOT, "assets", "ui", "token.png")).convert("RGBA").resize((84, 84), Image.LANCZOS), (22, 22))
+    planks.convert("RGB").save(os.path.join(ROOT, "assets", "sprites", "gate.png"), optimize=True); print("gate", planks.size)
+
 def credits():
     log_path = os.path.join(ROOT, "assets", "credits.json"); log = json.load(open(log_path))
     who = {"author": "supplied by the user", "source": "supplied by the user in chat",
            "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"}
     for k, t in {"tools/models/boss-horse.jpg": "Boss horse photo", "assets/sprites/boss.png": "Boss sprite, background removed",
                  "tools/models/pirate-token.webp": "Pirate token artwork", "assets/ui/token.png": "The Evil Token (pirate token recoloured red)",
-                 "assets/ui/evil.gif": "The word EVIL cut from the animated title gif"}.items(): log[k] = {"title": t, **who}
+                 "assets/ui/evil.gif": "The word EVIL cut from the animated title gif",
+                 "assets/sprites/gate.png": "Boss gate: CC0 planks (Poly Haven old_planks_02) with the user-supplied token emblem"}.items(): log[k] = {"title": t, **who}
     json.dump(log, open(log_path, "w"), indent=1)
     import importlib.util
     spec = importlib.util.spec_from_file_location("ft", os.path.join(os.path.dirname(__file__), "fetch_textures.py"))
     ft = importlib.util.module_from_spec(spec); spec.loader.exec_module(ft); ft.write_credits()
 
 if __name__ == "__main__":
-    boss(); token(); evil_gif(); credits()
+    boss(); token(); gate(); evil_gif(); credits()

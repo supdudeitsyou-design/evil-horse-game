@@ -1,6 +1,6 @@
 # Evil Horse Game
 
-A cheap-looking early-2000s first-person shooter. The horses have gone wrong. Three levels: kill every horse to get the Evil Token, which wakes a huge, very slow boss in his own arena; kill him to unlock the exit.
+A cheap-looking early-2000s first-person shooter. The horses have gone wrong. Three levels: kill every horse to get the Evil Token, use it on the locked boss gate to wake a huge, very slow boss in his own arena, and kill him to unlock the exit.
 
 **Play it here: https://evil-horse-game.pages.dev/** (also on GitHub Pages at https://supdudeitsyou-design.github.io/evil-horse-game/)
 
@@ -28,7 +28,7 @@ Then open http://localhost:5201.
 - `assets/textures/sky/evil_sky.png`: the hell sky with a face as the sun (`python tools/make_evil_sky.py`; the face photo is `tools/models/sun-face.jpg`)
 - `assets/sprites/boss.png`, `assets/ui/token.png`, `assets/ui/evil.gif`: the boss photo cut out, the red Evil Token and the fire-lettered word EVIL (`python tools/make_boss_assets.py`)
 - `assets/ui/`: the gold picture frame, 5W-30 oil can (the health pickup) and Fireball bottle (`python tools/make_ui_assets.py`, `python tools/make_bottle.py`), plus the animated flaming title gif and the Fireball bottle icon (user-supplied; the fire horses throw the bottle, `python tools/make_bottle.py` rebuilds its sprite)
-- `level.js`: the three level maps as text (farm, stable block, boneyard; each has an exit X, a boss spawn Z and a start P; edit by hand, `node tools/check_level.js` checks it is sealed and beatable)
+- `level.js`: the three level maps as text (farm, stable block, boneyard; each has an exit X, a boss gate G, a boss spawn Z and a start P; edit by hand, `node tools/check_level.js` checks it is sealed and beatable)
 - `assets/textures/`: CC0 textures from Poly Haven, ambientCG and Kenney (`python tools/fetch_textures.py` fetches more)
 - `assets/sprites/animals/`: horse sprite sheets (idle, walk, run, attack, pain, death) cut from a trot video at full quality; one side view, mirrored in game
 - `assets/sprites/weapons/`: the first-person shotgun (idle, fire, pump), CC0 photo sprites by Ragnar Random on OpenGameArt
