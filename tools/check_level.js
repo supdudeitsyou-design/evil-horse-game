@@ -2,7 +2,7 @@
 // Run: node tools/check_level.js
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "level.js"), "utf8") + ";this.LEVEL=LEVEL", ctx);
-const L = ctx.LEVEL, H = L.length, W = L[0].length, SOLID = "#%&X";
+const L = ctx.LEVEL, H = L.length, W = L[0].length, SOLID = "#%&XBH";
 L.forEach((r, y) => assert.strictEqual(r.length, W, `row ${y} is ${r.length} wide, expected ${W}`));
 for (let x = 0; x < W; x++) assert(SOLID.includes(L[0][x]) && SOLID.includes(L[H - 1][x]), `hole in top/bottom border at x=${x}`);
 for (let y = 0; y < H; y++) assert(SOLID.includes(L[y][0]) && SOLID.includes(L[y][W - 1]), `hole in side border at y=${y}`);

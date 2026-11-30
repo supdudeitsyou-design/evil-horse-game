@@ -27,7 +27,7 @@ Then open http://localhost:5201.
 - `ui.js`: the screen frame around the 3D view, drawn at full display resolution so it is never pixelated (bark and twigs, bars, gold silhouette frame, weapon slots)
 - `assets/textures/sky/evil_sky.png`: the hell sky with a face as the sun (`python tools/make_evil_sky.py`; the face photo is `tools/models/sun-face.jpg`)
 - `assets/ui/`: the gold picture frame, 5W-30 oil can (the health pickup) and Fireball bottle (`python tools/make_ui_assets.py`, `python tools/make_bottle.py`), plus the animated flaming title gif and the Fireball bottle icon (user-supplied; the fire horses throw the bottle, `python tools/make_bottle.py` rebuilds its sprite)
-- `level.js`: the map as text (edit it by hand; `node tools/check_level.js` checks it is sealed and beatable)
+- `level.js`: the farm map as text (barn, farmhouse, silo, paddocks, corn field; edit it by hand, `node tools/check_level.js` checks it is sealed and beatable)
 - `assets/textures/`: CC0 textures from Poly Haven, ambientCG and Kenney (`python tools/fetch_textures.py` fetches more)
 - `assets/sprites/animals/`: horse sprite sheets (idle, walk, run, attack, pain, death) cut from a trot video at full quality; one side view, mirrored in game
 - `assets/sprites/weapons/`: the first-person shotgun (idle, fire, pump), CC0 photo sprites by Ragnar Random on OpenGameArt

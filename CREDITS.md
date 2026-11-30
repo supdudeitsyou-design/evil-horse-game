@@ -17,6 +17,8 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/textures/bark/bark_brown_02.jpg` | Bark Brown 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/bark_brown_02 |
 | `assets/textures/bark/bark_platanus.jpg` | Bark Platanus | Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/bark_platanus |
 | `assets/textures/bark/bark_willow.jpg` | Bark Willow | Dario Barresi, Dimitrios Savva | CC0 1.0 | https://polyhaven.com/a/bark_willow |
+| `assets/textures/barn/distressed_painted_planks.jpg` | Distressed Painted Planks | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/distressed_painted_planks |
+| `assets/textures/barn/old_planks_02.jpg` | Old Planks 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/old_planks_02 |
 | `assets/textures/ground/brown_mud.jpg` | Brown Mud | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/brown_mud |
 | `assets/textures/ground/burned_ground_01.jpg` | Burned Ground 01 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/burned_ground_01 |
 | `assets/textures/ground/forest_ground_04.jpg` | Forest Ground 04 | Rob Tuytel, Rico Cilliers | CC0 1.0 | https://polyhaven.com/a/forest_ground_04 |

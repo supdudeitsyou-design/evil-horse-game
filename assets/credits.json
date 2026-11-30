@@ -480,5 +480,19 @@
   "author": "supplied by the user",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/textures/barn/distressed_painted_planks.jpg": {
+  "title": "Distressed Painted Planks",
+  "source": "https://polyhaven.com/a/distressed_painted_planks",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/distressed_painted_planks/distressed_painted_planks_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
+ },
+ "assets/textures/barn/old_planks_02.jpg": {
+  "title": "Old Planks 02",
+  "source": "https://polyhaven.com/a/old_planks_02",
+  "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_diff_1k.jpg",
+  "author": "Rob Tuytel",
+  "licence": "CC0 1.0"
  }
 }

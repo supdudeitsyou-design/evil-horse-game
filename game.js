@@ -7,13 +7,15 @@ const cv = document.getElementById('game'), screenCtx = cv.getContext('2d');
 const view = document.createElement('canvas'); view.width = W; view.height = VH;
 const viewCtx = view.getContext('2d');
 let ctx = screenCtx; // everything draws through ctx; render() points it at the view and back
-const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit' };
+const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5' };
 
 // name: [path, shrink-to width, height]  (shrinking is what makes it look cheap)
 const SRC = {
   wall1: ['assets/textures/bark/bark_brown_02.jpg', 64, 64],
   wall2: ['assets/textures/bark/bark_willow.jpg', 64, 64],
   wall3: ['assets/textures/bark/bark_platanus.jpg', 64, 64],
+  wall4: ['assets/textures/barn/old_planks_02.jpg', 64, 64],                // barn
+  wall5: ['assets/textures/barn/distressed_painted_planks.jpg', 64, 64],    // farmhouse, silo, tractor
   exit: ['assets/sprites/exit_wall.png', 64, 64],
   floor: ['assets/textures/ground/burned_ground_01.jpg', 64, 64],
   sky: ['assets/textures/sky/evil_sky.png', 1024, 512], // tools/make_evil_sky.py: hell sky with the face as the sun
