@@ -1,0 +1,45 @@
+{
+ "image": "firehorse.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "angles": 8,
+ "angleNote": "row offset i = camera at i*45 degrees around the animal, counter-clockwise seen from above, 0 = facing the camera",
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 6,
+   "loop": true
+  },
+  "walk": {
+   "row": 8,
+   "frames": 8,
+   "fps": 12,
+   "loop": true
+  },
+  "run": {
+   "row": 16,
+   "frames": 8,
+   "fps": 16,
+   "loop": true
+  },
+  "attack": {
+   "row": 24,
+   "frames": 6,
+   "fps": 14,
+   "loop": false
+  },
+  "pain": {
+   "row": 32,
+   "frames": 2,
+   "fps": 10,
+   "loop": false
+  },
+  "death": {
+   "row": 40,
+   "frames": 8,
+   "fps": 10,
+   "loop": false
+  }
+ }
+}

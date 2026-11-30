@@ -18,10 +18,9 @@ const SRC = {
   barYellow: ['assets/textures/ui/yellow_slide_horizontal_color.png'],
   barGreen: ['assets/textures/ui/green_slide_horizontal_color.png'],
   crosshair: ['assets/textures/ui/crosshair-007.png', 14, 14],
-  shotgun0: ['assets/sprites/shotgun0.png'], shotgun1: ['assets/sprites/shotgun1.png'],
   health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
-for (const k of ['horse', 'firehorse']) for (const f of ['walk0', 'walk1', 'attack', 'pain', 'dead']) SRC[`${k}_${f}`] = [`assets/sprites/${k}_${f}.png`];
+for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
 
 const IMG = {};
 function toCanvas(img, w, h) {
@@ -33,16 +32,12 @@ function missing(w, h) { // magenta checker if a file fails to load
   for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = (x + y) % 16 ? '#f0f' : '#000'; g.fillRect(x, y, 8, 8); }
   return c;
 }
-function flipped(src) {
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-  const g = c.getContext('2d'); g.scale(-1, 1); g.drawImage(src, -src.width, 0); return c;
-}
 const loaded = Promise.all(Object.entries(SRC).map(([name, [path, w, h]]) => new Promise(done => {
   const img = new Image();
   img.onload = () => { IMG[name] = toCanvas(img, w || img.width, h || img.height); done(); };
   img.onerror = () => { console.warn('missing texture', path); IMG[name] = missing(w || 64, h || 64); done(); };
   img.src = path;
-}))).then(() => { for (const k in IMG) if (k.includes('horse_')) IMG[k + '_flip'] = flipped(IMG[k]); });
+})));
 
 // ---------- sound (synth, no files) ----------
 let AC, NOISE;
@@ -87,8 +82,8 @@ function reset() {
   map.forEach((row, y) => row.forEach((c, x) => {
     const at = { x: x + 0.5, y: y + 0.5 };
     if (c === 'P') Object.assign(P, at);
-    else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 0.85 });
-    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 0.9 });
+    else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 60, size: 1.05 }); // size = drawn height only
+    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 45, size: 1.1 });
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.35 });
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
     else return;
@@ -212,11 +207,26 @@ function update(dt) {
 
 // ---------- rendering ----------
 let floorPat, hudPat;
-function spriteFor(t) {
-  if (!isHorse(t)) return IMG[t.kind];
-  const f = t.state === 'dead' ? 'dead' : t.pain > 0 ? 'pain' : t.attack > 0 ? 'attack' : 'walk' + (Math.floor(t.anim) % 2);
-  const leftward = t.vx * P.px + t.vy * P.py < 0; // moving toward screen-left -> mirror
-  return IMG[`${t.kind}_${f}${leftward ? '_flip' : ''}`];
+// Returns [image, sx, sy, sw, sh]. Horses: pick the animation from their state, and the angle row from
+// where the player stands relative to the way the horse faces. The r* fields are drawing bookkeeping only.
+function spriteFor(t, now) {
+  if (!isHorse(t)) { const img = IMG[t.kind]; return [img, 0, 0, img.width, img.height]; }
+  const sheet = SPRITE_SHEETS[t.kind];
+  const moved = t.rx !== undefined && (t.x !== t.rx || t.y !== t.ry);
+  t.rx = t.x; t.ry = t.y;
+  if (moved) t.face = Math.atan2(t.vy, t.vx);
+  else if (t.state === 'chase') t.face = Math.atan2(P.y - t.y, P.x - t.x);
+  if (t.face === undefined) t.face = t.anim * Math.PI; // sleeping horses face a random way
+  const since = (key, on) => { if (on && !t[key + 'On']) t[key + 'At'] = now; t[key + 'On'] = on; return now - t[key + 'At']; };
+  const dead = t.state === 'dead', hurt = since('rpain', t.pain > 0), kick = since('rattack', t.attack > 0), died = since('rdead', dead);
+  const name = dead ? 'death' : t.pain > 0 ? 'pain' : t.attack > 0 ? 'attack' : moved ? (t.kind === 'horse' ? 'run' : 'walk') : 'idle';
+  const a = sheet.animations[name];
+  const clock = { death: died, pain: hurt, attack: kick }[name] ?? now + t.anim; // t.anim: random per-horse phase
+  const frame = a.loop ? Math.floor(clock * a.fps) % a.frames : Math.min(a.frames - 1, Math.floor(clock * a.fps));
+  const rel = Math.atan2(P.y - t.y, P.x - t.x) - t.face;
+  const angle = ((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8;
+  const fw = sheet.frameWidth, fh = sheet.frameHeight;
+  return [IMG['sheet_' + t.kind], frame * fw, (a.row + angle) * fh, fw, fh];
 }
 function text(s, x, y, size, color, align = 'center') {
   ctx.font = `${size}px Impact, "Arial Black", sans-serif`; ctx.textAlign = align;
@@ -231,7 +241,8 @@ function drawSky(h) {
   if (first < sw) ctx.drawImage(sky, 0, top, sw - first, sh, W * first / sw, 0, W * (sw - first) / sw, h);
 }
 
-function render() {
+let shotAt = -99, flashOn = false;
+function render(now) {
   ctx.imageSmoothingEnabled = false;
   drawSky(HALF);
 
@@ -264,17 +275,23 @@ function render() {
     return { t, tx: inv * (P.dy * rx - P.dx * ry), ty: inv * (-P.py * rx + P.px * ry) };
   }).filter(s => s.ty > 0.1).sort((a, b) => b.ty - a.ty);
   for (const { t, tx, ty } of vis) {
-    const img = spriteFor(t), h = t.size * VH / ty, w = h * img.width / img.height;
+    const [img, sx, sy, sw, sh] = spriteFor(t, now), h = t.size * VH / ty, w = h * sw / sh;
     const top = HALF + HALF / ty - h - (t.z || 0) * VH / ty, left = (W / 2) * (1 + tx / ty) - w / 2;
     for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + w); x++) {
-      if (ty < zbuf[x]) ctx.drawImage(img, Math.floor((x - left) * img.width / w), 0, 1, img.height, x, top, 1, h);
+      if (ty < zbuf[x]) ctx.drawImage(img, sx + Math.floor((x - left) * sw / w), sy, 1, sh, x, top, 1, h);
     }
   }
 
   // gun + crosshair
   const moving = keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown;
   const bx = moving ? Math.sin(P.bob) * 6 : 0, by = moving ? Math.abs(Math.cos(P.bob)) * 5 : 0, recoil = P.flash > 0 ? 6 : 0;
-  ctx.drawImage(IMG[P.flash > 0 ? 'shotgun1' : 'shotgun0'], W / 2 - 80 + bx, VH - 72 + by + recoil);
+  if (P.flash > 0 && !flashOn) shotAt = now; flashOn = P.flash > 0;
+  const gun = SPRITE_SHEETS.shotgun, ga = gun.animations, since = now - shotAt;
+  const fireLen = ga.fire.frames.length / ga.fire.fps;
+  const gf = since < fireLen ? ga.fire.frames[Math.floor(since * ga.fire.fps)]
+    : since > 0.3 && since < 0.62 ? ga.reload.frames[0] : ga.idle.frames[0]; // pump during the shot cooldown
+  const gw = 256, gh = gw * gun.frameHeight / gun.frameWidth;
+  ctx.drawImage(IMG.sheet_shotgun, gf * gun.frameWidth, 0, gun.frameWidth, gun.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by + recoil, gw, gh);
   ctx.drawImage(IMG.crosshair, W / 2 - 7, HALF - 7);
 
   if (P.hurt > 0) { ctx.fillStyle = `rgba(255,0,0,${P.hurt * 0.6})`; ctx.fillRect(0, 0, W, VH); }
@@ -308,7 +325,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   if (mode === 'play') update(dt);
   if (mode === 'title') { ctx.imageSmoothingEnabled = false; drawSky(H); }
-  else render();
+  else render(now / 1000);
   if (mode === 'title') overlay('EVIL HORSE GAME', ['the horses have gone wrong.', 'WASD move  -  mouse / arrows turn  -  click / space shoot', 'walk into the EXIT wall to escape', '', 'CLICK TO START'], '#f22');
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');

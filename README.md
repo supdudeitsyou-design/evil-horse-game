@@ -25,5 +25,21 @@ Then open http://localhost:5201.
 - `game.js`: the raycaster, horses, shooting, HUD
 - `level.js`: the map as text (edit it by hand; `node tools/check_level.js` checks it is sealed and beatable)
 - `assets/textures/`: CC0 textures from Poly Haven, ambientCG and Kenney (`python tools/fetch_textures.py` fetches more)
-- `assets/sprites/`: placeholder horses, gun and pickups made by `python tools/make_placeholders.py`
+- `assets/sprites/animals/`: 8-angle horse sprite sheets (idle, walk, run, attack, pain, death) rendered from Kenney's CC0 Cube Pets deer
+- `assets/sprites/weapons/`: the first-person shotgun (idle, fire, pump), CC0 photo sprites by Ragnar Random on OpenGameArt
+- `assets/sprites/*.png`: placeholder pickups, fireball and exit sign made by `python tools/make_placeholders.py`
 - `CREDITS.md`: every asset with its source and licence
+
+## Re-rendering the horse sprites
+
+```
+node tools/sprite_server.js
+```
+
+Open http://127.0.0.1:5202/tools/render_sprites.html and wait for "done" (it saves the sheets into `assets/sprites/animals/`). Then:
+
+```
+python tools/pack_sprites.py
+```
+
+That packs the shotgun sheet and rebuilds `assets/sprites/sprites.js`, which the game loads. To use a different model, change `MODEL` at the top of `tools/render_sprites.html`.
