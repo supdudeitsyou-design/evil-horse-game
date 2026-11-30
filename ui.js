@@ -113,6 +113,7 @@ function bossBarAndMessages(g, now) {
   if (held > 0) {                                                                                                         // the tokens you hold
     g.drawImage(IMG.token, VX + 3, VY + 15, 11, 11); outlined(g, 'x' + held, VX + 16, VY + 24, '#ffe14a', `8px ${JANK.num}`, 'left');
   }
+  if (P.totem) g.drawImage(IMG.ibiza, VX + 3, VY + 29, 19, 19 * IMG.ibiza.height / IMG.ibiza.width);                       // the held totem
   const boss = things.find(t => t.kind === 'boss' && !t.minion && t.state !== 'dead');
   if (boss && !showing && P.gateOpen) {                                                                                                 // boss health bar along the bottom of the view
     const x = VX + 26, y = VY + VH - 12, w = W - 52;

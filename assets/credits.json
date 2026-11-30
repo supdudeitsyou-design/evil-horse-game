@@ -548,5 +548,35 @@
   "author": "supplied by the user (photo); sky painted by tools/make_evil_sky.py",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"
+ },
+ "tools/models/ibiza.jpg": {
+  "title": "Seat Ibiza photo (cut-out)",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/sprites/ibiza.png": {
+  "title": "Seat Ibiza, the Totem of Undying pickup and icon",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/audio/ibiza.mp3": {
+  "title": "Ibiza sound: picking up / using the totem",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/audio/gun.mp3": {
+  "title": "Shotgun shot sound",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
+ },
+ "assets/audio/neigh.mp3": {
+  "title": "Horse neigh sound",
+  "author": "supplied by the user",
+  "source": "supplied by the user in chat",
+  "licence": "NOT CC0 - user-supplied; confirm rights before any wider release"
  }
 }

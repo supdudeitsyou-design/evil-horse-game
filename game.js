@@ -23,7 +23,7 @@ const SRC = {
   bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
   xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
   boss: ['assets/sprites/boss.png'], bossFace: ['assets/sprites/boss_face.png'], token: ['assets/ui/token.png'], skyEmpty: ['assets/textures/sky/evil_sky_empty.png', 1024, 512], // the huge horse and the Evil Token (crisp, ui.js)
-  health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
+  ibiza: ['assets/sprites/ibiza.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
 
@@ -49,23 +49,21 @@ const loaded = Promise.all(Object.entries(SRC).map(([name, [path, w, h]]) => new
 })));
 
 // ---------- sound (synth, no files) ----------
-let AC, NOISE;
+let AC;
+const FILES = { shot: ['assets/audio/gun.mp3', 0.8, 0], neigh: ['assets/audio/neigh.mp3', 0.6, 0.25], ibiza: ['assets/audio/ibiza.mp3', 1, 0] }; // path, volume, min seconds between plays
+const SND = {}; for (const [k, [path]] of Object.entries(FILES)) SND[k] = Object.assign(new Audio(path), { preload: 'auto' });
 function sfx(kind, vol = 1) {
   if (!AC) return;
+  if (FILES[kind]) {                                                                 // the real sound files; the rest are synthesised below
+    const [, level, gap] = FILES[kind], now = clock(), a = SND[kind];
+    if (now - (a.last || -99) < gap) return;
+    a.last = now; const c = a.cloneNode(); c.volume = Math.min(1, level * vol); c.play().catch(() => {}); return;
+  }
   const t = AC.currentTime, g = AC.createGain(); g.connect(AC.destination);
   const env = (peak, len) => { g.gain.setValueAtTime(peak * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); };
-  if (kind === 'shot') {
-    const s = AC.createBufferSource(), f = AC.createBiquadFilter(); s.buffer = NOISE; f.type = 'lowpass';
-    f.frequency.setValueAtTime(3000, t); f.frequency.exponentialRampToValueAtTime(150, t + 0.3);
-    env(0.7, 0.35); s.connect(f).connect(g); s.start(t); return;
-  }
   const o = AC.createOscillator(); o.connect(g);
   const f = o.frequency;
-  if (kind === 'neigh') {
-    o.type = 'sawtooth'; f.setValueAtTime(500, t); f.linearRampToValueAtTime(950, t + 0.12); f.linearRampToValueAtTime(320, t + 0.7);
-    const lfo = AC.createOscillator(), depth = AC.createGain(); lfo.frequency.value = 28; depth.gain.value = 90;
-    lfo.connect(depth).connect(f); lfo.start(t); lfo.stop(t + 0.7); env(0.12, 0.7);
-  } else if (kind === 'hurt') { o.type = 'square'; f.setValueAtTime(160, t); f.exponentialRampToValueAtTime(50, t + 0.25); env(0.25, 0.25); }
+  if (kind === 'hurt') { o.type = 'square'; f.setValueAtTime(160, t); f.exponentialRampToValueAtTime(50, t + 0.25); env(0.25, 0.25); }
   else if (kind === 'die') { o.type = 'sawtooth'; f.setValueAtTime(420, t); f.exponentialRampToValueAtTime(60, t + 0.9); env(0.18, 0.9); }
   else if (kind === 'pickup') { o.type = 'square'; f.setValueAtTime(600, t); f.exponentialRampToValueAtTime(1400, t + 0.12); env(0.1, 0.15); }
   else if (kind === 'spit') { o.type = 'triangle'; f.setValueAtTime(900, t); f.exponentialRampToValueAtTime(200, t + 0.3); env(0.15, 0.3); }
@@ -75,8 +73,6 @@ function sfx(kind, vol = 1) {
 function initAudio() {
   if (AC) return AC.resume();
   AC = new (window.AudioContext || window.webkitAudioContext)();
-  NOISE = AC.createBuffer(1, AC.sampleRate * 0.4, AC.sampleRate);
-  const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 
 // ---------- world ----------
@@ -93,7 +89,7 @@ function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
   const hp = next ? Math.max(P.hp, 60) : 100, ammo = next ? Math.max(P.ammo, 20) : 20;
   map = LEVELS[levelNo].map.map(r => r.split(''));
-  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false };
+  P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, totem: !!next && P.totem, safe: 0 }; // totem: a held Seat Ibiza, kept between levels
   things = []; bossSpawn = null; tokenAt = -99;
   P.gateOpen = !map.some(r => r.includes('G'));
   say(LEVELS[levelNo].name, 3);
@@ -106,6 +102,7 @@ function reset(next) { // next: carry health and ammo into the next level
     else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 20, size: 0.4 }); // blue mini horse: only on maps from level 2
     else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
     else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });
+    else if (c === 'I') things.push({ ...at, kind: 'ibiza', size: 0.6 });  // the Seat Ibiza: a totem of undying
     else return;
     row[x] = '.';
   }));
@@ -139,9 +136,10 @@ function sees(a, b) {
 
 // ---------- gameplay ----------
 function damage(n) {
-  if (mode !== 'play') return;
+  if (mode !== 'play' || P.safe > 0) return;
   P.hp -= n; P.hurt = 0.6; sfx('hurt');
-  if (P.hp <= 0) { P.hp = 0; mode = 'dead'; document.exitPointerLock?.(); }
+  if (P.hp <= 0 && P.totem) { P.totem = false; P.hp = 100; P.safe = 1.5; P.glow = 0.6; sfx('ibiza'); say('THE SEAT IBIZA SAVED YOU - TOTEM USED UP', 3); } // totem of undying
+  else if (P.hp <= 0) { P.hp = 0; mode = 'dead'; document.exitPointerLock?.(); }
 }
 function roomOf(p) { // every cell reachable from p while the gate is still shut: the boss's own area, where his waves must appear
   const seen = new Set([Math.floor(p.x) + ',' + Math.floor(p.y)]), q = [[Math.floor(p.x), Math.floor(p.y)]];
@@ -287,7 +285,7 @@ function update(dt) {
     }
   }
   if (keys.Space || keys.mouse) shoot();
-  P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
+  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
     if (t.gone) continue;
@@ -295,6 +293,10 @@ function update(dt) {
     if (t.kind === 'fireball') {
       if (move(t, t.vx * dt, t.vy * dt, 0.05)) t.gone = true;
       else if (d < 0.4) { t.gone = true; damage(12); }
+      continue;
+    }
+    if (t.kind === 'ibiza') {
+      if (d < 0.8 && !P.totem) { t.gone = true; P.totem = true; P.glow = 0.3; sfx('ibiza'); say('YOU GOT THE SEAT IBIZA - TOTEM OF UNDYING', 3); }
       continue;
     }
     if (t.kind === 'health' || t.kind === 'ammo') {
