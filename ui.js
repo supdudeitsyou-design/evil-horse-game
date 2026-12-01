@@ -305,6 +305,8 @@ function drawScreen(now) {
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
   bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock());
+  const dcd = Math.max(0, P.dashCd || 0);                          // the Q jump: ready, or how long until it is
+  outlined(g, dcd > 0 ? `Q JUMP ${Math.ceil(dcd)}` : 'Q JUMP READY', VX + 4, VY + VH - 17, dcd > 0 ? '#999' : '#7cff5c', `7px ${JANK.num}`, 'left');
   if (P.bottles) {                                                 // Fireball bottles held: the bottle slot lights up with a count
     g.strokeStyle = Math.floor(now * 3) % 2 ? '#ff6a00' : '#e8b820'; g.lineWidth = 1.5; g.strokeRect(297.5, 96.5, 23, 25);
     outlined(g, 'x' + P.bottles, 318, 119, '#ff6a00', `8px ${JANK.num}`, 'right'); outlined(g, 'F', 302, 104, '#fff', `6px ${JANK.num}`, 'left');
@@ -552,7 +554,8 @@ function winScreen(g, now) {
   g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText('YOU ESCAPED', 0, 0); g.fillStyle = fire; g.fillText('YOU ESCAPED', 0, 0); g.restore();
   if (t > 0.7) {
     g.save(); g.globalAlpha = Math.min(1, (t - 0.7) * 3); g.shadowColor = '#ffd34a'; g.shadowBlur = 8;
-    outlined(g, 'MORTY THE HORSE SLAYER', SW / 2, 58, '#ffd34a', `bold 11px "Times New Roman", serif`); g.restore();
+    outlined(g, 'MORTY THE HORSE SLAYER', SW / 2, 58, '#ffd34a', `bold 11px "Times New Roman", serif`);
+    outlined(g, `on ${DIFFS[DIFF].label}`, SW / 2, 66, DIFF === 'extreme' ? '#ff3a2a' : '#ffe9a0', `bold 7px Impact, ${JANK.num}`); g.restore();
   }
 
   // the stats count up one line at a time, then fade out for the credits

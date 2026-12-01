@@ -155,6 +155,9 @@ function sfx(kind, vol = 1) {
   if (kind === 'hurt') { o.type = 'square'; f.setValueAtTime(160, t); f.exponentialRampToValueAtTime(50, t + 0.25); env(0.25, 0.25); }
   else if (kind === 'die') { o.type = 'sawtooth'; f.setValueAtTime(420, t); f.exponentialRampToValueAtTime(60, t + 0.9); env(0.18, 0.9); }
   else if (kind === 'pickup') { o.type = 'square'; f.setValueAtTime(600, t); f.exponentialRampToValueAtTime(1400, t + 0.12); env(0.1, 0.15); }
+  else if (kind === 'jump') { o.type = 'triangle'; f.setValueAtTime(220, t); f.exponentialRampToValueAtTime(700, t + 0.18); env(0.2, 0.22); } // boing
+  else if (kind === 'laser') { o.type = 'square'; f.setValueAtTime(1600, t); f.exponentialRampToValueAtTime(260, t + 0.12); env(0.08, 0.13); } // pew
+  else if (kind === 'charge') { o.type = 'sine'; f.setValueAtTime(200, t); f.exponentialRampToValueAtTime(1100, t + 0.6); env(0.12, 0.62); } // a laser horse powering up
   else if (kind === 'siren') { o.type = 'sawtooth'; f.setValueAtTime(520, t); f.linearRampToValueAtTime(980, t + 0.3); f.linearRampToValueAtTime(520, t + 0.6); g.gain.setValueAtTime(0.12 * vol, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.62); } // a boss is coming
   else if (kind === 'punch') { o.type = 'triangle'; f.setValueAtTime(170, t); f.exponentialRampToValueAtTime(45, t + 0.12); env(0.5, 0.14); } // a whoosh-thud
   else if (kind === 'spit') { o.type = 'triangle'; f.setValueAtTime(900, t); f.exponentialRampToValueAtTime(200, t + 0.3); env(0.15, 0.3); }
@@ -171,7 +174,20 @@ let map, P, things, mode = 'title', levelNo = 0, tokens = 0, bossSpawn = null, t
 let gunAt = -99; const GUN_SECS = 5;               // the shotgun's descent from the sky (freezes the game, like the token)
 const TOKEN_SECS = 4.2;                              // how long the Evil Token animation freezes the game
 const zbuf = new Float32Array(W), HITS = 6, hitD = new Float32Array(W * HITS), hitTop = new Float32Array(W * HITS), hitN = new Uint8Array(W); // per column: every wall the view ray met
-const isHorse = t => t.kind === 'horse' || t.kind === 'firehorse' || t.kind === 'minihorse' || t.kind === 'greenhorse';
+const isHorse = t => t.kind === 'horse' || t.kind === 'firehorse' || t.kind === 'minihorse' || t.kind === 'greenhorse' || t.kind === 'laserhorse';
+// Difficulty, picked on the title screen (and remembered). speed: horse speed multiplier; minSpeed: no horse slower than this (you
+// run at 3.2); mini: the blue horses' speed; ammo / health: share of the ammo and oil pickups that appear; hp: horse health
+// multiplier; dodge: how often a blue horse jumps a bullet; oilDrop: chance a dead horse leaves oil.
+const DIFFS = {
+  easy:    { label: 'EASY',    pistolCd: 0.42, speed: 0.75, minSpeed: 0,   mini: 2.6, ammo: 1,    health: 1,   hp: 1,   dodge: 0.15, oilDrop: 0.08, bossHp: 1,   bossSpeed: 1 },
+  hard:    { label: 'HARD',    pistolCd: 0.65, speed: 1,    minSpeed: 0,   mini: 3.4, ammo: 0.6,  health: 1,   hp: 1,   dodge: 0.15, oilDrop: 0.08, bossHp: 1,   bossSpeed: 1 },
+  extreme: { label: 'EXTREME', pistolCd: 0.65, speed: 1.35, minSpeed: 3.4, mini: 4.0, ammo: 0.4,  health: 0.5, hp: 1.5, dodge: 0.75, oilDrop: 0.03, bossHp: 1.3, bossSpeed: 1.15 },
+};
+const DIFF_ORDER = ['easy', 'hard', 'extreme'];
+let DIFF = 'hard'; try { if (DIFFS[localStorage.getItem('evil-horse-difficulty')]) DIFF = localStorage.getItem('evil-horse-difficulty'); } catch {}
+const D = () => DIFFS[DIFF];
+const hpOf = n => Math.ceil(n * D().hp);                   // a horse's health on this difficulty
+function setDifficulty(name) { DIFF = name; try { localStorage.setItem('evil-horse-difficulty', name); } catch {} }
 const isEnemy = t => isHorse(t) || t.kind === 'boss';
 const clock = () => performance.now() / 1000;
 function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay, until: clock() + delay + secs }; } // banner drawn by ui.js
@@ -191,15 +207,15 @@ function reset(next) { // next: carry health and ammo into the next level
     const at = { x: x + 0.5, y: y + 0.5 };
     if (c === 'P') Object.assign(P, at);
     else if (c === 'Z') bossSpawn = at;
-    else if (c === 'h') things.push({ ...at, kind: 'horse', hp: 2, size: 0.8 }); // hp = hits: the pistol does 1 a shot, the shotgun 2; size = drawn height only
-    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: 3, size: 0.8 });
-    else if (c === 'g') things.push({ ...at, kind: 'greenhorse', hp: 6, size: 1.6 }); // green horse: level 3 only
-    else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: 1, size: 0.4 }); // blue mini horse: only on maps from level 2
-    else if (c === '+') things.push({ ...at, kind: 'health', size: 0.42 }); // the 5W-30 oil can
-    else if (c === 'a') things.push({ ...at, kind: 'ammo', size: 0.35 });   // shotgun shells
+    else if (c === 'h') things.push({ ...at, kind: 'horse', hp: hpOf(2), size: 0.8 }); // hp = hits: the pistol does 1 a shot, the shotgun 3; size = drawn height only
+    else if (c === 'f') things.push({ ...at, kind: 'firehorse', hp: hpOf(3), size: 0.8 });
+    else if (c === 'g') things.push({ ...at, kind: 'greenhorse', hp: hpOf(6), size: 1.6 }); // green horse: level 3 only
+    else if (c === 'm') things.push({ ...at, kind: 'minihorse', hp: hpOf(1), size: 0.4 }); // blue mini horse: only on maps from level 2
+    else if (c === '+') { if (Math.random() < D().health) things.push({ ...at, kind: 'health', size: 0.42 }); } // the 5W-30 oil can (fewer on extreme)
+    else if (c === 'a') { if (Math.random() < D().ammo) things.push({ ...at, kind: 'ammo', size: 0.35 }); }   // shotgun shells (fewer on hard and extreme)
     else if (c === 'Y') things.push({ x: at.x + (Math.random() - 0.5) * 0.4, y: at.y + (Math.random() - 0.5) * 0.4, kind: 'prop', r: 0.28, sprite: 'tree' + (1 + Math.floor(Math.random() * 4)), size: 2.4 + Math.random() * 1.4 });  // a tree sprite
     else if (PROPS[c]) things.push({ ...at, kind: 'prop', ...PROPS[c] });
-    else if (c === 'b') things.push({ ...at, kind: 'bullets', size: 0.3 });  // pistol bullets: much more common
+    else if (c === 'b') { if (Math.random() < D().ammo) things.push({ ...at, kind: 'bullets', size: 0.3 }); }  // pistol bullets: much more common
     else if (c === 'I') things.push({ ...at, kind: 'ibiza', size: 0.6 });  // the Seat Ibiza: a totem of undying
     else return;
     row[x] = '.';
@@ -272,11 +288,11 @@ function roomOf(p) { // every cell reachable from p while the gate is still shut
 function awardToken() { // every horse is dead: you get the Evil Token, and the boss wakes up in his own arena
   P.gotToken = true; tokens++; tokenAt = clock();
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
-  const final = levelNo === 2, hp = BOSS_HP[levelNo];                               // level 3's boss is WhatsApp Horse
+  const final = levelNo === 2, hp = Math.round(BOSS_HP[levelNo] * D().bossHp);      // level 3's boss is WhatsApp Horse
   if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: final ? 'WHATSAPP HORSE' : levelNo === 0 ? 'CRYING HORSE' : 'SITTING HORSE', sprite: final ? 'whatsapp' : levelNo === 1 ? 'sitting' : 'boss',
     faces: final ? 'left' : levelNo === 1 ? 'right' : null,                       // photos that get flipped to face the way they move
     sz: final ? 7 : 4.6, size: final ? 7 : 4.6, hitR: final ? 2.4 : 0, final,
-    speed: 1.8 + 0.3 * levelNo, dmg: 35, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
+    speed: (1.8 + 0.3 * levelNo) * D().bossSpeed, dmg: 35, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
 let gateCells = [];
@@ -310,7 +326,7 @@ function hurtHorse(t, n) {
 // Loot: fire horses drop their Fireball whiskey half the time (throw it: F or right-click); any horse sometimes drops oil (health).
 function dropLoot(t) {
   if (t.kind === 'firehorse' && Math.random() < 0.5) things.push({ x: t.x, y: t.y, kind: 'bottle', size: 0.4 });
-  else if (Math.random() < 0.08) things.push({ x: t.x + 0.2, y: t.y, kind: 'health', size: 0.42 });
+  else if (Math.random() < D().oilDrop) things.push({ x: t.x + 0.2, y: t.y, kind: 'health', size: 0.42 });
 }
 const BOTTLES_MAX = 5, BLAST_R = 2.2, BLAST_HITS = 4;   // a thrown bottle explodes on whatever it hits: 4 hits to every horse nearby
 function throwBottle() {
@@ -335,9 +351,10 @@ const WAVE_TYPES = {
   fire: { kind: 'firehorse', n: 3, hp: 3, size: 0.8, label: 'FIRE HORSES' },
   mini: { kind: 'minihorse', n: 6, hp: 1, size: 0.4, label: 'MINI HORSES', meet: 0 },     // the farm boss introduces the blue horses
   green: { kind: 'greenhorse', n: 3, hp: 6, size: 1.6, label: 'GREEN HORSES', meet: 1 },  // the stable boss introduces the green ones
-  bosses: { kind: 'boss', n: 2, hp: 400, size: 3.4, label: 'THE TWO BOSS HORSES' },
+  laser: { kind: 'laserhorse', n: 3, hp: 5, size: 0.9, label: 'LASER HORSES' },           // WhatsApp Horse's last wave
+  bosses: { kind: 'boss', n: 2, hp: 400, size: 3.4, label: 'THE TWO BOSS HORSES' },       // (not used at the moment)
 };
-const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green'], ['horse', 'fire', 'mini', 'green', 'bosses']];
+const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green'], ['horse', 'fire', 'mini', 'green', 'laser']];
 const BOSS_HP = [2600, 5200, 9000];                   // each boss is tougher than the last (the shotgun hits hard enough for the last one)
 const WAVE_SCALE = [1.5, 1.8, 2.2];                  // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
 // Boss attacks, per level: each is a short warning (the boss flickers and stands still), then it lands. Dodge by moving.
@@ -348,6 +365,11 @@ const BOSS_ATTACKS = [['fan', 'charge'], ['fan', 'charge', 'stomp'], ['spam', 'r
 const ATTACK_WARN = { fan: 0.7, charge: 0.9, stomp: 1.0, ring: 1.1, spam: 0.6, call: 1.4, ticks: 0.8 };
 function fireball(t, a) { things.push({ kind: 'fireball', x: t.x, y: t.y, vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5, size: 0.42, z: 0.3 }); }
 function bubble(t, a, sp = 6.5) { things.push({ kind: 'fireball', sprite: 'bubble', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 0.55, z: 0.9, dmg: 10 }); }
+function laserBolt(t) { // a fast laser bolt, aimed a little ahead of where you're moving
+  const lead = 0.18, tx = P.x + (P.vx || 0) * lead, ty = P.y + (P.vy || 0) * lead, a = Math.atan2(ty - t.y, tx - t.x);
+  things.push({ kind: 'fireball', sprite: 'laser', x: t.x, y: t.y, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, size: 0.32, z: 0.55, dmg: 9 });
+  sfx('laser');
+}
 function ticks(t, a) { things.push({ kind: 'fireball', sprite: 'ticks', home: true, life: 5, x: t.x, y: t.y, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2, size: 0.5, z: 0.6, dmg: 12 }); }
 let bossIntroAt = -99; const BOSS_INTRO_SECS = 4.8;   // every boss's entrance when its gate opens (freezes the game, like the token)
 function finalDeath(t) { // WhatsApp Horse leaves the group: green blasts all over him, the screen shakes, then the doors open
@@ -364,6 +386,10 @@ function makeChatSprites() { // the chat bubble and the blue double tick WhatsAp
   g.strokeStyle = '#0b5d2a'; g.lineWidth = 3; g.beginPath(); g.roundRect(2, 2, 60, 38, 12); g.stroke();
   g.fillStyle = '#fff'; for (const x of [18, 32, 46]) { g.beginPath(); g.arc(x, 21, 4.5, 0, 7); g.fill(); }
   IMG.bubble = b;
+  const l = document.createElement('canvas'); l.width = l.height = 40; g = l.getContext('2d');      // a laser bolt: a hot magenta glow with a white core
+  const lg = g.createRadialGradient(20, 20, 0, 20, 20, 20); lg.addColorStop(0, '#fff'); lg.addColorStop(0.25, '#ff7af0'); lg.addColorStop(0.6, 'rgba(255,0,200,0.6)'); lg.addColorStop(1, 'rgba(255,0,200,0)');
+  g.fillStyle = lg; g.fillRect(0, 0, 40, 40);
+  IMG.laser = l;
   const k = document.createElement('canvas'); k.width = 64; k.height = 40; g = k.getContext('2d');
   g.strokeStyle = '#34b7f1'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
   for (const dx of [0, 16]) { g.beginPath(); g.moveTo(6 + dx, 20); g.lineTo(18 + dx, 32); g.lineTo(40 + dx, 6); g.stroke(); }
@@ -417,10 +443,10 @@ function summonWave(boss, w) {
   for (let i = 0; i < (type.kind === 'boss' ? levelNo : Math.round(type.n * WAVE_SCALE[levelNo])); i++) {
     const [x, y] = spot();
     if (type.kind === 'boss') things.push({ x, y, kind: 'boss', name: '', sprite: 'boss', sz: type.size, size: type.size, speed: 1.3, dmg: 25, hp: type.hp, maxhp: type.hp, minion: true, beam: BEAM_SECS, state: 'chase', pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0 });
-    else things.push({ x, y, kind: type.kind, hp: type.hp, size: type.size, minion: true, beam: BEAM_SECS, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
+    else things.push({ x, y, kind: type.kind, hp: hpOf(type.hp), size: type.size, minion: true, beam: BEAM_SECS, state: 'chase', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
   }
-  for (let i = 0; i < levelNo * 2 + 4; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'bullets', size: 0.3 }); }   // more ammo on the harder fights
-  if (levelNo === 2) for (let i = 0; i < 6; i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }  // shells only where the shotgun is
+  for (let i = 0; i < Math.round((levelNo * 2 + 4) * D().ammo); i++) { const [x, y] = spot(); things.push({ x, y, kind: 'bullets', size: 0.3 }); }   // more ammo on the harder fights (less on harder difficulties)
+  if (levelNo === 2) for (let i = 0; i < Math.round(6 * D().ammo); i++) { const [x, y] = spot(); things.push({ x, y, kind: 'ammo', size: 0.35 }); }  // shells only where the shotgun is
 }
 function bfsPath(a, b) { // shortest walkable route between two things, as a list of [x,y] cells (the boss is too big to cut corners)
   const w = map[0].length, h = map.length, sx = Math.floor(a.x), sy = Math.floor(a.y), gx = Math.floor(b.x), gy = Math.floor(b.y);
@@ -470,6 +496,15 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
 const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.65, dmg: 55, spread2: 10, big: 1, ammo: 'bullets' }, shotgun: { pellets: 7, spread: 0.12, cd: 0.7, dmg: 18, spread2: 8, big: 3, knock: 0.8, ammo: 'ammo' } };
 // The punch (E, or click with no ammo): no ammo, short reach, can't be dodged by the blue horses, shoves the horse away.
 const PUNCH = { cd: 0.5, reach: 1.4, hits: 2, boss: 90, knock: 1.6 };
+// The Q jump: a quick hop about 3.5 squares straight back (away from where you look), and nothing can hit you while it lasts.
+// Made for dodging boss attacks; works anywhere. 10 second cooldown (shown in the view's bottom-left corner, ui.js).
+const DASH = { speed: 14, secs: 0.25, cd: 10 };
+function jumpBack() {
+  if (mode !== 'play') return;
+  if ((P.dashCd || 0) > 0) { say(`JUMP READY IN ${Math.ceil(P.dashCd)}`, 0.8); return; }
+  P.dashCd = DASH.cd; P.dashT = DASH.secs; P.dashDx = P.dx; P.dashDy = P.dy;
+  P.safe = Math.max(P.safe, DASH.secs + 0.2); P.shake = Math.max(P.shake || 0, 0.3); sfx('jump');
+}
 function knockback(t, dist) { // shoved straight away from you, in small steps so it can't pass through a wall
   const ex = t.x - P.x, ey = t.y - P.y, d = Math.hypot(ex, ey) || 1;
   for (let i = 0; i < 4; i++) move(t, ex / d * dist / 4, ey / d * dist / 4, 0.3);
@@ -494,7 +529,7 @@ function shoot() {
   if (P.cd > 0) return;
   const gun = WEAPONS[P.weapon];
   if (P[gun.ammo] <= 0) { punch(); return; }                                    // out of ammo: you punch instead
-  P[gun.ammo]--; P.cd = gun.cd; P.flash = 0.12; sfx('shot'); if (P.weapon === 'shotgun') P.shake = Math.max(P.shake || 0, 0.18); // the shotgun kicks
+  P[gun.ammo]--; P.cd = P.weapon === 'pistol' ? D().pistolCd : gun.cd; P.flash = 0.12; sfx('shot'); if (P.weapon === 'shotgun') P.shake = Math.max(P.shake || 0, 0.18); // the shotgun kicks
   for (const t of things) if (isHorse(t) && t.state === 'idle' && Math.hypot(t.x - P.x, t.y - P.y) < 12) t.state = 'chase';
   const a0 = Math.atan2(P.dy, P.dx), dodged = new Map(), onceHit = new Set(); // dodged: mini horse -> did it jump this shot
   for (let i = 0; i < gun.pellets; i++) {
@@ -506,7 +541,7 @@ function shoot() {
       if (along > 0 && along < bd && Math.abs(ex * ry - ey * rx) < (t.kind === 'boss' ? t.hitR || t.sz * 0.35 : t.kind === 'greenhorse' ? 0.6 : t.kind === 'minihorse' ? 0.25 : 0.35)) { best = t; bd = along; }
     }
     if (best && best.kind === 'minihorse') {
-      if (!dodged.has(best)) { const jumps = Math.random() < 0.15; dodged.set(best, jumps); if (jumps) { best.jump = 0.45; sfx('pickup'); } }
+      if (!dodged.has(best)) { const jumps = Math.random() < D().dodge; dodged.set(best, jumps); if (jumps) { best.jump = 0.45; sfx('pickup'); } }
       if (dodged.get(best)) continue;                                              // it jumped: this shot does nothing to it
     }
     if (best && best.kind !== 'boss') {                                            // horses: one hit per shot however many pellets land
@@ -529,6 +564,11 @@ function update(dt) {
   const str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   let mx = P.dx * fwd - P.dy * str, my = P.dy * fwd + P.dx * str;
   const len = Math.hypot(mx, my);
+  P.vx = len ? mx / len * 3.2 : 0; P.vy = len ? my / len * 3.2 : 0;                // your velocity (laser horses aim ahead of you)
+  if (P.dashT > 0) {                                                               // the Q jump: a quick hop straight backwards, untouchable
+    const step = Math.min(dt, P.dashT); P.dashT -= step;
+    move(P, -P.dashDx * DASH.speed * step, -P.dashDy * DASH.speed * step, 0.25);
+  }
   if (len) {
     mx *= 3.2 * dt / len; my *= 3.2 * dt / len; P.bob += dt * 10;
     const bump = move(P, mx, my, 0.25);
@@ -548,7 +588,8 @@ function update(dt) {
   if (keys.Space || keys.mouse) shoot();
   if (keys.KeyF) { keys.KeyF = false; throwBottle(); }
   if (keys.KeyE) { keys.KeyE = false; punch(); }
-  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.punchCd = (P.punchCd || 0) - dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
+  if (keys.KeyQ) { keys.KeyQ = false; jumpBack(); }
+  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.punchCd = (P.punchCd || 0) - dt; P.dashCd = (P.dashCd || 0) - dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
     if (t.gone || t.kind === 'prop') continue;
@@ -596,8 +637,14 @@ function update(dt) {
       continue;
     }
     if (t.pain > 0) continue;
-    const fire = t.kind === 'firehorse', mini = t.kind === 'minihorse', green = t.kind === 'greenhorse';
-    if (!fire && d < (mini ? 0.6 : green ? 1.3 : 0.9)) { // bite/kick
+    const fire = t.kind === 'firehorse', mini = t.kind === 'minihorse', green = t.kind === 'greenhorse', laser = t.kind === 'laserhorse';
+    if (laser) {                                                                    // laser horse: stands off, charges (flickering), then fires three bolts
+      t.warn = t.charge > 0;
+      if (t.charge > 0) { t.charge -= dt; if (t.charge <= 0) { t.burst = 3; t.burstCd = 0; } }
+      else if (t.burst > 0) { t.burstCd -= dt; if (t.burstCd <= 0) { t.burst--; t.burstCd = 0.13; laserBolt(t); if (t.burst === 0) t.cd = 2.2 + Math.random(); } }
+      else if (d < 14 && t.cd <= 0 && sees(t, P)) { t.charge = 0.6; t.attack = 0.6; sfx('charge'); }
+    }
+    if (!fire && !laser && d < (mini ? 0.6 : green ? 1.3 : 0.9)) { // bite/kick
       t.vx = t.vy = 0;
       if (t.cd <= 0) { t.cd = mini ? 0.7 : green ? 1.1 : 1; t.attack = 0.35; damage(mini ? 3 + Math.random() * 3 : green ? 10 + Math.random() * 6 : 5 + Math.random() * 5); }
       continue;
@@ -606,8 +653,8 @@ function update(dt) {
       t.cd = 2.2 + Math.random(); t.attack = 0.4; sfx('spit', 0.6);
       things.push({ kind: 'fireball', x: t.x, y: t.y, vx: ex / d * 5, vy: ey / d * 5, size: 0.42, z: 0.3 }); // size = drawn height only (the bottle is bigger than the old fireball)
     }
-    if (d > (fire ? 3 : mini ? 0.55 : green ? 1.2 : 0.8)) {
-      const sp = fire ? 1.6 : green ? 2.2 : mini ? 3.4 : 2.6;     // blue horses are quicker than you (you run at 3.2): punch them
+    if (d > (fire ? 3 : laser ? 4.5 : mini ? 0.55 : green ? 1.2 : 0.8) && !(laser && (t.charge > 0 || t.burst > 0))) { // laser horses stand still to shoot
+      const sp = Math.max(D().minSpeed, mini ? D().mini : (fire || laser ? 1.6 : green ? 2.2 : 2.6) * D().speed); // you run at 3.2: on hard the blue ones are quicker (punch them), on extreme every horse is
       t.vx = ex / d * sp; t.vy = ey / d * sp; t.anim += dt * (fire ? 6 : 9);
       move(t, t.vx * dt, t.vy * dt, mini ? 0.2 : green ? 0.45 : 0.3);
     }
@@ -784,10 +831,32 @@ function titleScreen() { // the title fills the whole screen: no HUD frame until
   ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH);
   ctx = screenCtx; ctx.imageSmoothingEnabled = false; ctx.drawImage(view, 0, 0, SW, SH); ctx.imageSmoothingEnabled = true; // the evil sky, stretched chunky
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, SW, SH);
-  ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START']
-    .forEach((l, i) => text(l, SW / 2, 122 + i * 14, 10, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
+  difficultyPicker();
+  ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space shoot, E punch', 'Q jump back, F throw a bottle', 'walk into the EXIT wall to escape', 'CLICK TO START']
+    .forEach((l, i) => text(l, SW / 2, 137 + i * 11, 9, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
   disclaimer();
 }
+const DIFF_BUTTONS = [{ name: 'easy', x: 108 }, { name: 'hard', x: 160 }, { name: 'extreme', x: 212 }], DIFF_Y = 113;
+const DIFF_HINT = { easy: 'faster pistol, slower horses - the blue ones too', hard: 'the real game: blue horses outrun you, ammo is tight', extreme: 'everything outruns you, tougher horses, little ammo or oil, blue ones dodge' };
+function difficultyPicker() { // three buttons under the logo; click one (or use left/right) to pick, click anywhere else to start
+  const f = '"Comic Sans MS", "Comic Sans", cursive';
+  for (const b of DIFF_BUTTONS) {
+    const on = DIFF === b.name;
+    ctx.fillStyle = on ? (b.name === 'extreme' ? '#8a0000' : b.name === 'easy' ? '#1d6a1d' : '#b04a00') : 'rgba(0,0,0,0.6)'; ctx.fillRect(b.x - 23, DIFF_Y - 7, 46, 13);
+    ctx.strokeStyle = on ? '#ffe14a' : '#666'; ctx.lineWidth = on ? 1.2 : 0.6; ctx.strokeRect(b.x - 23, DIFF_Y - 7, 46, 13);
+    text(DIFFS[b.name].label, b.x, DIFF_Y + 3, 8, on ? '#fff' : '#999', 'center', 'Impact, "Arial Black", sans-serif');
+  }
+  text(DIFF_HINT[DIFF], SW / 2, DIFF_Y + 15, 6.5, '#ffb070', 'center', f);
+}
+function difficultyClick(e) { // true if a difficulty button was clicked on the title screen
+  const pt = toLogical(e), b = DIFF_BUTTONS.find(b => Math.abs(pt.x - b.x) < 24 && Math.abs(pt.y - (DIFF_Y - 0.5)) < 8);
+  if (!b) return false;
+  setDifficulty(b.name); sfx('pickup'); return true;
+}
+addEventListener('keydown', e => {
+  if (mode !== 'title' || window.introOn || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight')) return;
+  const i = DIFF_ORDER.indexOf(DIFF) + (e.code === 'ArrowRight' ? 1 : -1); setDifficulty(DIFF_ORDER[(i + 3) % 3]);
+});
 function disclaimer() { // bottom right of the title screen, circled in red marker with an arrow pointing at it, MS Paint style
   const cx = 280, cy = 176, f = '"Comic Sans MS", "Comic Sans", cursive';
   ['DISCLAIMER:', "I don't actually", 'endorse the IDF.', 'Everything in this', 'game is satire.'].forEach((l, i) => text(l, cx, cy - 13 + i * 7, i ? 6 : 6.5, i ? '#fff' : '#ff3a2a', 'center', f));
@@ -831,6 +900,7 @@ function song() { // the track for what's happening now; undefined leaves the in
 cv.addEventListener('mousedown', e => {
   initAudio();
   if (mode === 'play') { if (e.button === 2) throwBottle(); else keys.mouse = true; return; } // right-click throws a bottle
+  if (mode === 'title' && difficultyClick(e)) return;                        // picking a difficulty doesn't start the game
   if (mode === 'map') {                                                      // the between-levels map: click the next place
     if (!mapClick(e)) return;
     levelNo++; reset(true); mode = 'play';
@@ -857,7 +927,8 @@ loaded.then(() => {
   floorImg = viewCtx.createImageData(W, VH - HALF - 1); floorBuf = new Uint32Array(floorImg.data.buffer);
   makeProps();
   for (const l of LEVELS) for (const spec of Object.values(l.walls || {})) if (spec.includes('|')) IMG[spec] = wallDeco(spec);
-  SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
+  SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.laserhorse = SPRITE_SHEETS.horse;
+  IMG.sheet_laserhorse = tintSheet(IMG.sheet_horse, '#ff1fc8');                   // laser horses: hot magenta
   makeChatSprites();                                                               // WhatsApp Horse's bubbles and ticks
   IMG.bullets = tintSheet(IMG.ammo, '#e8b830');                                    // the bullet box: the shell box washed brass
   IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');
