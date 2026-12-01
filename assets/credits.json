@@ -603,6 +603,18 @@
   "licence": "CC0 1.0",
   "source": "https://opengameart.org/content/fps-weapon-sprites"
  },
+ "assets/sprites/weapons/punch.png": {
+  "title": "FPS Weapon Sprites (punch frames, repacked for the melee attack)",
+  "author": "Ragnar Random",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/fps-weapon-sprites"
+ },
+ "assets/sprites/weapons/punch.json": {
+  "title": "FPS Weapon Sprites (punch frames, repacked for the melee attack)",
+  "author": "Ragnar Random",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/fps-weapon-sprites"
+ },
  "assets/textures/farm/forest_leaves_02.jpg": {
   "title": "Forest Leaves 02",
   "source": "https://polyhaven.com/a/forest_leaves_02",

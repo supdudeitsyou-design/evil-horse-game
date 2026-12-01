@@ -25,7 +25,15 @@ def pack_shotgun():
                                "fire": {"frames": [1, 2, 3], "fps": 25, "loop": False},
                                "reload": {"frames": [4], "fps": 1, "loop": False}}}
         json.dump(meta, open(os.path.join(SPRITES, "weapons", gun + ".json"), "w"), indent=1)
-    return {"title": "FPS Weapon Sprites (shotgun and pistol frames, repacked)", "author": "Ragnar Random", "licence": "CC0 1.0", "source": OGA_PAGE}
+    # the punch (the melee attack, E): fist ready, half out, fully out
+    frames = [Image.open(io.BytesIO(z.read(f"FPS Weapon Sprites/frames/punch{n}.png"))).convert("RGBA") for n in (1, 2, 3)]
+    w, h = frames[0].size; sheet = Image.new("RGBA", (w * 3, h), (0, 0, 0, 0))
+    for i, f in enumerate(frames): sheet.paste(f, (i * w, 0))
+    sheet.save(os.path.join(SPRITES, "weapons", "punch.png"))
+    json.dump({"image": "punch.png", "frameWidth": w, "frameHeight": h,
+               "animations": {"idle": {"frames": [0], "fps": 1, "loop": True}, "fire": {"frames": [1, 2, 2, 1], "fps": 16, "loop": False}}},
+              open(os.path.join(SPRITES, "weapons", "punch.json"), "w"), indent=1)
+    return {"title": "FPS Weapon Sprites (shotgun, pistol and punch frames, repacked)", "author": "Ragnar Random", "licence": "CC0 1.0", "source": OGA_PAGE}
 
 def write_index():
     sheets = {}
@@ -47,7 +55,7 @@ def log_credits(weapon_credit):
     for v in ("horse", "firehorse"):
         for ext in ("png", "json"):
             log[f"assets/sprites/animals/{v}.{ext}"] = {**video, "title": f"{v} sheet cut from the trot video by tools/video_horse_sprites.py"}
-    for gun in ("shotgun", "pistol"):
+    for gun in ("shotgun", "pistol", "punch"):
         for ext in ("png", "json"):
             log[f"assets/sprites/weapons/{gun}.{ext}"] = weapon_credit
     json.dump(log, open(log_path, "w"), indent=1)

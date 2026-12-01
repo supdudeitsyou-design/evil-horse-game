@@ -130,6 +130,30 @@ var SPRITE_SHEETS = {
    }
   }
  },
+ "punch": {
+  "image": "assets/sprites/weapons/punch.png",
+  "frameWidth": 320,
+  "frameHeight": 180,
+  "animations": {
+   "idle": {
+    "frames": [
+     0
+    ],
+    "fps": 1,
+    "loop": true
+   },
+   "fire": {
+    "frames": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "fps": 16,
+    "loop": false
+   }
+  }
+ },
  "shotgun": {
   "image": "assets/sprites/weapons/shotgun.png",
   "frameWidth": 320,

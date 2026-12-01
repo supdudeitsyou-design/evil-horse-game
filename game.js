@@ -155,6 +155,7 @@ function sfx(kind, vol = 1) {
   if (kind === 'hurt') { o.type = 'square'; f.setValueAtTime(160, t); f.exponentialRampToValueAtTime(50, t + 0.25); env(0.25, 0.25); }
   else if (kind === 'die') { o.type = 'sawtooth'; f.setValueAtTime(420, t); f.exponentialRampToValueAtTime(60, t + 0.9); env(0.18, 0.9); }
   else if (kind === 'pickup') { o.type = 'square'; f.setValueAtTime(600, t); f.exponentialRampToValueAtTime(1400, t + 0.12); env(0.1, 0.15); }
+  else if (kind === 'punch') { o.type = 'triangle'; f.setValueAtTime(170, t); f.exponentialRampToValueAtTime(45, t + 0.12); env(0.5, 0.14); } // a whoosh-thud
   else if (kind === 'spit') { o.type = 'triangle'; f.setValueAtTime(900, t); f.exponentialRampToValueAtTime(200, t + 0.3); env(0.15, 0.3); }
   else { o.type = 'square'; f.value = 90; env(0.1, 0.06); } // click (empty)
   o.start(t); o.stop(t + 1);
@@ -272,7 +273,7 @@ function awardToken() { // every horse is dead: you get the Evil Token, and the 
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
   const final = levelNo === 2, hp = BOSS_HP[levelNo];                               // level 3's boss is WhatsApp Horse
   if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: final ? 'WHATSAPP HORSE' : 'THE HORSE', sprite: final ? 'whatsapp' : 'boss', sz: final ? 7 : 4.6, size: final ? 7 : 4.6, hitR: final ? 2.4 : 0, final,
-    speed: 1.5 + 0.25 * levelNo, dmg: 30, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
+    speed: 1.8 + 0.3 * levelNo, dmg: 35, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
 let gateCells = [];
@@ -332,16 +333,16 @@ const WAVE_TYPES = {
   bosses: { kind: 'boss', n: 2, hp: 400, size: 3.4, label: 'THE TWO BOSS HORSES' },
 };
 const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green'], ['horse', 'fire', 'mini', 'green', 'bosses']];
-const BOSS_HP = [1800, 3600, 6500];                   // each boss is tougher than the last, without turning into a long grind
-const WAVE_SCALE = [1.25, 1.6, 2];                   // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
+const BOSS_HP = [2600, 5200, 9000];                   // each boss is tougher than the last (the shotgun hits hard enough for the last one)
+const WAVE_SCALE = [1.5, 1.8, 2.2];                  // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
 // Boss attacks, per level: each is a short warning (the boss flickers and stands still), then it lands. Dodge by moving.
 // WhatsApp Horse (level 3) has his own: spam (a stream of chat bubbles), ring (bubbles every way), call (an incoming call that
 // lands as a shockwave - get far away), ticks (homing blue double ticks) and charge. When he goes ONLINE (his last stage) he's faster
 // and attacks twice as often.
 const BOSS_ATTACKS = [['fan', 'charge'], ['fan', 'charge', 'stomp'], ['spam', 'ring', 'call', 'ticks', 'charge']];
 const ATTACK_WARN = { fan: 0.7, charge: 0.9, stomp: 1.0, ring: 1.1, spam: 0.6, call: 1.4, ticks: 0.8 };
-function fireball(t, a) { things.push({ kind: 'fireball', x: t.x, y: t.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, size: 0.42, z: 0.3 }); }
-function bubble(t, a, sp = 5.5) { things.push({ kind: 'fireball', sprite: 'bubble', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 0.55, z: 0.9, dmg: 8 }); }
+function fireball(t, a) { things.push({ kind: 'fireball', x: t.x, y: t.y, vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5, size: 0.42, z: 0.3 }); }
+function bubble(t, a, sp = 6.5) { things.push({ kind: 'fireball', sprite: 'bubble', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 0.55, z: 0.9, dmg: 10 }); }
 function ticks(t, a) { things.push({ kind: 'fireball', sprite: 'ticks', home: true, life: 5, x: t.x, y: t.y, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2, size: 0.5, z: 0.6, dmg: 12 }); }
 let bossIntroAt = -99; const BOSS_INTRO_SECS = 3.8;   // WhatsApp Horse's title card when the door slams (freezes the game, like the token)
 function finalDeath(t) { // WhatsApp Horse leaves the group: green blasts all over him, the screen shakes, then the doors open
@@ -374,7 +375,7 @@ function bossAttack(t, dt, d) { // returns true while an attack has the boss bus
       if (k === 'ring' && !t.final) for (let i = 0; i < 20; i++) fireball(t, i * 6.283 / 20);
       if (k === 'stomp') { sfx('die'); if (d < 6 + t.sz * 0.2) damage(t.dmg * 0.6); }
       if (k === 'charge') { t.atk.vx = Math.cos(a) * 9; t.atk.vy = Math.sin(a) * 9; t.atk.hit = false; }
-      if (k === 'call') { sfx('boom'); P.shake = 0.8; P.flashCall = 0.4; if (d < 9) damage(t.rage ? 24 : 20); }                // the call connects: a shockwave
+      if (k === 'call') { sfx('boom'); P.shake = 0.8; P.flashCall = 0.4; if (d < 9) damage(t.rage ? 30 : 25); }                // the call connects: a shockwave
       if (k === 'ticks') { for (let i = 0; i < (t.rage ? 4 : 2); i++) ticks(t, a + (i - (t.rage ? 1.5 : 0.5)) * 0.6); sfx('ding'); }
       if (k === 'ring' && t.final) { const n = t.rage ? 28 : 22; for (let i = 0; i < n; i++) bubble(t, i * 6.283 / n + a); t.atk.second = !!t.rage; }
       if (k === 'spam') t.atk.next = 0;
@@ -391,7 +392,7 @@ function bossAttack(t, dt, d) { // returns true while an attack has the boss bus
       if (!t.atk.hit && d < Math.min(t.sz * 0.48, 3.6) + 0.5) { t.atk.hit = true; damage(t.dmg); sfx('neigh', 1); }
       return true;
     }
-    if (k === 'charge' || t.atk.t > ATTACK_WARN[k] + 0.4) { t.atk = null; t.atkCd = (t.final ? 1.8 + Math.random() * 1.5 : 2.5 + Math.random() * 2) * (t.rage ? 0.5 : 1); t.warn = false; return false; }
+    if (k === 'charge' || t.atk.t > ATTACK_WARN[k] + 0.4) { t.atk = null; t.atkCd = (t.final ? 1.4 + Math.random() * 1.2 : 1.8 + Math.random() * 1.5) * (t.rage ? 0.5 : 1); t.warn = false; return false; }
     return true;
   }
   t.atkCd = (t.atkCd ?? 3) - dt;
@@ -458,13 +459,36 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
   if (d < reach + 0.4 && t.cd <= 0) { t.cd = 1.4; damage(t.dmg); sfx('neigh', 1); }
 }
 // big: damage a shot does to a horse (horses take one hit per shot; the boss takes dmg per pellet). The pistol is the starting gun: fast and accurate, one hard bullet. The shotgun unlocks at level 3: seven pellets, slow reload.
-const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.3, dmg: 55, spread2: 10, big: 1, ammo: 'bullets' }, shotgun: { pellets: 7, spread: 0.12, cd: 0.7, dmg: 10, spread2: 6, big: 2, ammo: 'ammo' } };
+// The pistol is slower now; the shotgun is the real upgrade: one blast kills any small horse and shoves it back, and it hits
+// a boss for about 150 a shot (the pistol does about 60).
+const WEAPONS = { pistol: { pellets: 1, spread: 0.015, cd: 0.42, dmg: 55, spread2: 10, big: 1, ammo: 'bullets' }, shotgun: { pellets: 7, spread: 0.12, cd: 0.7, dmg: 18, spread2: 8, big: 3, knock: 0.8, ammo: 'ammo' } };
+// The punch (E, or click with no ammo): no ammo, short reach, can't be dodged by the blue horses, shoves the horse away.
+const PUNCH = { cd: 0.5, reach: 1.4, hits: 2, boss: 90, knock: 1.6 };
+function knockback(t, dist) { // shoved straight away from you, in small steps so it can't pass through a wall
+  const ex = t.x - P.x, ey = t.y - P.y, d = Math.hypot(ex, ey) || 1;
+  for (let i = 0; i < 4; i++) move(t, ex / d * dist / 4, ey / d * dist / 4, 0.3);
+  t.pain = Math.max(t.pain || 0, 0.35);
+}
+function punch() {
+  if (mode !== 'play' || (P.punchCd || 0) > 0) return;
+  P.punchCd = PUNCH.cd; P.punchAt = clock(); sfx('punch');
+  let best = null, bd = PUNCH.reach;                                              // the nearest horse roughly in front of you
+  for (const t of things) {
+    if (!isEnemy(t) || t.state === 'dead' || t.hp <= 0 || t.phase > 0 || t.beam > 0 || t.hidden) continue;
+    const ex = t.x - P.x, ey = t.y - P.y, dist = Math.hypot(ex, ey) || 1, d = dist - (t.kind === 'boss' ? Math.min(t.sz * 0.3, 2.5) : 0);
+    if (d > bd || (ex * P.dx + ey * P.dy) / dist < 0.6) continue;
+    best = t; bd = d;
+  }
+  if (!best) return;
+  hurtHorse(best, best.kind === 'boss' ? PUNCH.boss : PUNCH.hits); P.shake = Math.max(P.shake || 0, 0.25); sfx('hurt', 0.6);
+  if (best.kind !== 'boss' && best.state !== 'dead') knockback(best, PUNCH.knock);
+}
 const AMMO = { ammo: { max: 50, give: 5 }, bullets: { max: 100, give: 15 } };   // shells are scarce, bullets plentiful
 function shoot() {
   if (P.cd > 0) return;
   const gun = WEAPONS[P.weapon];
-  if (P[gun.ammo] <= 0) { sfx('click'); P.cd = 0.3; return; }
-  P[gun.ammo]--; P.cd = gun.cd; P.flash = 0.12; sfx('shot');
+  if (P[gun.ammo] <= 0) { punch(); return; }                                    // out of ammo: you punch instead
+  P[gun.ammo]--; P.cd = gun.cd; P.flash = 0.12; sfx('shot'); if (P.weapon === 'shotgun') P.shake = Math.max(P.shake || 0, 0.18); // the shotgun kicks
   for (const t of things) if (isHorse(t) && t.state === 'idle' && Math.hypot(t.x - P.x, t.y - P.y) < 12) t.state = 'chase';
   const a0 = Math.atan2(P.dy, P.dx), dodged = new Map(), onceHit = new Set(); // dodged: mini horse -> did it jump this shot
   for (let i = 0; i < gun.pellets; i++) {
@@ -480,7 +504,7 @@ function shoot() {
       if (dodged.get(best)) continue;                                              // it jumped: this shot does nothing to it
     }
     if (best && best.kind !== 'boss') {                                            // horses: one hit per shot however many pellets land
-      if (!onceHit.has(best)) { onceHit.add(best); hurtHorse(best, gun.big); }
+      if (!onceHit.has(best)) { onceHit.add(best); hurtHorse(best, gun.big); if (gun.knock && best.state !== 'dead') knockback(best, gun.knock); }
       continue;
     }
     if (best) hurtHorse(best, gun.dmg + Math.random() * gun.spread2);
@@ -518,7 +542,8 @@ function update(dt) {
   }
   if (keys.Space || keys.mouse) shoot();
   if (keys.KeyF) { keys.KeyF = false; throwBottle(); }
-  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
+  if (keys.KeyE) { keys.KeyE = false; punch(); }
+  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.punchCd = (P.punchCd || 0) - dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
     if (t.gone || t.kind === 'prop') continue;
@@ -577,7 +602,7 @@ function update(dt) {
       things.push({ kind: 'fireball', x: t.x, y: t.y, vx: ex / d * 5, vy: ey / d * 5, size: 0.42, z: 0.3 }); // size = drawn height only (the bottle is bigger than the old fireball)
     }
     if (d > (fire ? 3 : mini ? 0.55 : green ? 1.2 : 0.8)) {
-      const sp = fire ? 1.2 : green ? 1.7 : 2.0;                  // blue horses are as quick as regular ones now
+      const sp = fire ? 1.6 : green ? 2.2 : mini ? 3.4 : 2.6;     // blue horses are quicker than you (you run at 3.2): punch them
       t.vx = ex / d * sp; t.vy = ey / d * sp; t.anim += dt * (fire ? 6 : 9);
       move(t, t.vx * dt, t.vy * dt, mini ? 0.2 : green ? 0.45 : 0.3);
     }
@@ -732,7 +757,9 @@ function render(now) {
   const gf = since < fireLen ? ga.fire.frames[Math.floor(since * ga.fire.fps)]
     : P.weapon === 'shotgun' && since > 0.3 && since < 0.62 ? ga.reload.frames[0] : ga.idle.frames[0]; // pump during the shot cooldown
   const gw = 256, gh = gw * gun.frameHeight / gun.frameWidth;
-  ctx.drawImage(IMG['sheet_' + P.weapon], gf * gun.frameWidth, 0, gun.frameWidth, gun.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by + recoil, gw, gh);
+  const ps = SPRITE_SHEETS.punch, pa = ps.animations.fire, pt = clock() - (P.punchAt ?? -99), plen = pa.frames.length / pa.fps;
+  if (pt >= 0 && pt < plen) ctx.drawImage(IMG.sheet_punch, pa.frames[Math.floor(pt * pa.fps)] * ps.frameWidth, 0, ps.frameWidth, ps.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by, gw, gh); // the punch, in place of the gun
+  else ctx.drawImage(IMG['sheet_' + P.weapon], gf * gun.frameWidth, 0, gun.frameWidth, gun.frameHeight, W / 2 - gw / 2 + bx, VH - gh + 4 + by + recoil, gw, gh);
 
   if (P.hurt > 0) { ctx.fillStyle = `rgba(255,0,0,${P.hurt * 0.6})`; ctx.fillRect(0, 0, W, VH); }
   if (P.glow > 0) { ctx.fillStyle = `rgba(255,255,0,${P.glow * 0.5})`; ctx.fillRect(0, 0, W, VH); }

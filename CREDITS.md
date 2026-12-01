@@ -28,6 +28,8 @@ Every asset below is CC0 1.0 (public domain): no attribution required, credited 
 | `assets/sprites/tree4.png` | Tree 4, the forest tree sprite | supplied by the user | NOT CC0 - user-supplied; confirm rights before any wider release | supplied by the user in chat |
 | `assets/sprites/weapons/pistol.json` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
 | `assets/sprites/weapons/pistol.png` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
+| `assets/sprites/weapons/punch.json` | FPS Weapon Sprites (punch frames, repacked for the melee attack) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
+| `assets/sprites/weapons/punch.png` | FPS Weapon Sprites (punch frames, repacked for the melee attack) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
 | `assets/sprites/weapons/shotgun.json` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
 | `assets/sprites/weapons/shotgun.png` | FPS Weapon Sprites (shotgun and pistol frames, repacked) | Ragnar Random | CC0 1.0 | https://opengameart.org/content/fps-weapon-sprites |
 | `assets/textures/bark/bark_brown_02.jpg` | Bark Brown 02 | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/bark_brown_02 |
