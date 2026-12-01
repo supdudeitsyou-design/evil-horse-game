@@ -537,6 +537,12 @@
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - user-supplied; the token artwork is a commercial game's logo (joke use, recoloured), confirm before any wider release"
  },
+ "assets/sprites/sitting_horse.png": {
+  "title": "The level 2 boss: Sitting Horse, background removed",
+  "author": "supplied by the user (photo); cut out with Adobe's background removal",
+  "source": "supplied by the user in chat",
+  "licence": "photo supplied by the user"
+ },
  "assets/sprites/whatsapp_horse.png": {
   "title": "The final boss: WhatsApp Horse, a green horse statue with the WhatsApp logo, background removed",
   "author": "supplied by the user (photo); cut out with Adobe's background removal",

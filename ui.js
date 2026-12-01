@@ -155,27 +155,69 @@ function gunShow(g, now) {
   g.restore();
 }
 
-// WhatsApp Horse's entrance when the door slams on level 3: a notification drops in ("added you to the group"), the screen goes
-// dark, he zooms in from nothing in a green glow, and his name slams down. The game is frozen meanwhile (game.js, BOSS_INTRO_SECS).
+// Every boss's entrance when its gate opens, like a fighting game unlocking a new character: a siren and A NEW EVIL APPROACHES!
+// flashing over hazard stripes, a white flash, then speed lines - the boss slides in as a black silhouette, flashes into colour,
+// and its name slams in. WhatsApp Horse gets his group-chat notification on top. The game is frozen meanwhile (BOSS_INTRO_SECS).
+const SILHOUETTES = {};
+function silhouette(img) { // the photo filled solid black, keeping its shape
+  if (SILHOUETTES[img.src]) return SILHOUETTES[img.src];
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
+  g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  return SILHOUETTES[img.src] = c;
+}
 function bossIntro(g, now) {
   const t = now - bossIntroAt; if (t < 0 || t > BOSS_INTRO_SECS) return;
-  const cx = VX + W / 2, out = Math.max(0, (t - (BOSS_INTRO_SECS - 0.4)) / 0.4), shake = t < 0.4 || (t > 1.8 && t < 2.2) ? (Math.random() - 0.5) * 6 : 0;
-  g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip(); g.globalAlpha = 1 - out;
-  g.fillStyle = `rgba(0,0,0,${Math.min(0.85, t * 2)})`; g.fillRect(VX, VY, W, VH);
-  const glow = g.createRadialGradient(cx, VY + 105, 0, cx, VY + 105, 110); glow.addColorStop(0, `rgba(37,211,102,${0.55 + 0.2 * Math.sin(t * 9)})`); glow.addColorStop(1, 'rgba(37,211,102,0)');
-  g.fillStyle = glow; g.fillRect(VX, VY, W, VH);
-  const grow = Math.min(1, Math.max(0, (t - 0.5) / 1.2)), ease = 1 - (1 - grow) * (1 - grow), ih = 110 * ease, iw = ih * IMG.whatsapp.width / IMG.whatsapp.height;
-  if (ih > 1) g.drawImage(IMG.whatsapp, cx - iw / 2 + shake, VY + 160 - ih, iw, ih);
-  const drop = Math.min(1, t / 0.35), ny = VY - 30 + drop * 44;                                         // the notification
-  g.fillStyle = '#f2f2f2'; g.beginPath(); g.roundRect(VX + 20, ny, W - 40, 24, 5); g.fill();
-  g.fillStyle = '#25d366'; g.beginPath(); g.arc(VX + 33, ny + 12, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `bold 8px ${JANK.num}`; g.textAlign = 'center'; g.fillText('W', VX + 33, ny + 15);
-  g.textAlign = 'left'; g.fillStyle = '#111'; g.font = 'bold 7px Arial, sans-serif'; g.fillText('WhatsApp Horse', VX + 45, ny + 10);
-  g.fillStyle = '#444'; g.font = '6.5px Arial, sans-serif'; g.fillText('added you to the group "THE FINAL EVIL"', VX + 45, ny + 19);
-  if (t > 1.8) {                                                                                         // the name slams down
-    const s = Math.max(1, 3 - (t - 1.8) * 10);
-    g.save(); g.translate(cx + shake, VY + 172); g.scale(s, s);
-    outlined(g, 'WHATSAPP HORSE', 0, 0, Math.floor(t * 8) % 2 ? '#25d366' : '#ff2a1a', `22px Impact, ${JANK.num}`); g.restore();
-    if (t > 2.3) outlined(g, 'the final evil is online', cx, VY + 183, '#cfe', `7px ${JANK.num}`);
+  const boss = things.find(b => b.kind === 'boss' && !b.minion); if (!boss) return;
+  const img = IMG[boss.sprite], fade = Math.max(0, (t - (BOSS_INTRO_SECS - 0.4)) / 0.4), slant = 0.22;
+  g.save(); g.globalAlpha = 1 - fade;
+  if (t < 1.3) {                                                                      // the warning
+    g.fillStyle = '#000'; g.fillRect(0, 0, SW, SH);
+    for (const y0 of [18, SH - 30]) {                                                 // hazard stripes, scrolling
+      g.save(); g.beginPath(); g.rect(0, y0, SW, 12); g.clip(); g.fillStyle = '#c00000'; g.fillRect(0, y0, SW, 12);
+      g.fillStyle = '#ffd400'; for (let x = -40 + (t * 120) % 24; x < SW + 24; x += 24) { g.beginPath(); g.moveTo(x, y0 + 12); g.lineTo(x + 12, y0); g.lineTo(x + 20, y0); g.lineTo(x + 8, y0 + 12); g.fill(); }
+      g.restore();
+    }
+    const on = Math.floor(t * 8) % 2, s = 1 + Math.max(0, 0.6 - t) * 1.2;
+    g.save(); g.translate(SW / 2, SH / 2); g.scale(s, s); g.transform(1, 0, -slant, 1, 0, 0);
+    for (const [line, y] of [['A NEW EVIL', -6], ['APPROACHES!', 24]]) {
+      g.font = '30px Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5;
+      g.strokeStyle = on ? '#fff' : '#600'; g.strokeText(line, 0, y); g.fillStyle = on ? '#e00000' : '#fff'; g.fillText(line, 0, y);
+    }
+    g.restore();
+  } else {                                                                            // the reveal
+    const bg = g.createLinearGradient(0, 0, SW, SH); bg.addColorStop(0, '#2a0000'); bg.addColorStop(0.5, '#a01000'); bg.addColorStop(1, '#ff7a00');
+    g.fillStyle = bg; g.fillRect(0, 0, SW, SH);
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;          // speed lines rushing left
+    g.strokeStyle = 'rgba(255,230,180,0.5)';
+    for (let i = 0; i < 40; i++) { const y = r() * SH, len = 30 + r() * 90, x = SW - ((t * (300 + r() * 300) + r() * 600) % (SW + len * 2)); g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y); g.stroke(); }
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.moveTo(0, 128); g.lineTo(SW, 108); g.lineTo(SW, 168); g.lineTo(0, 188); g.fill();   // a dark band for the name
+    const slide = Math.min(1, (t - 1.3) / 0.4), ease = 1 - (1 - slide) ** 3, ih = 150, iw = ih * img.width / img.height;
+    const ix = SW + 20 - ease * (SW + 20 - (SW * 0.62 - iw / 2)), iy = 8;
+    g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 10;
+    g.drawImage(t < 2.2 ? silhouette(img) : img, ix, iy, iw, ih); g.restore();           // black until the reveal
+    if (t >= 2.2 && t < 2.45) { g.fillStyle = `rgba(255,255,255,${1 - (t - 2.2) / 0.25})`; g.fillRect(0, 0, SW, SH); }
+    if (t > 2.4) {                                                                    // the name slams in from the left
+      const k = Math.min(1, (t - 2.4) / 0.18), nx = -120 + k * (SW * 0.4 + 120), sc = 1.8 - 0.8 * k;
+      g.save(); g.translate(nx, 150); g.scale(sc, sc); g.transform(1, 0, -slant, 1, 0, 0);
+      g.font = `${boss.name.length > 12 ? 26 : 30}px Impact, "Arial Black", sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+      g.fillStyle = '#7a0000'; g.fillText(boss.name, 3, 3); g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText(boss.name, 0, 0);
+      const gold = g.createLinearGradient(0, -24, 0, 2); gold.addColorStop(0, '#fff6a0'); gold.addColorStop(1, '#ffb000'); g.fillStyle = gold; g.fillText(boss.name, 0, 0);
+      g.restore();
+    }
+    if (t > 2.75) outlined(g, 'ENTERS THE ARENA!', SW * 0.4, 172, '#fff', `bold 11px Impact, ${JANK.num}`);
+    if (t > 3.0 && t < 3.5) {                                                         // a shine sweeps over the name
+      const sx = (t - 3.0) / 0.5 * (SW + 80) - 40, sh = g.createLinearGradient(sx - 20, 0, sx + 20, 0);
+      sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.55)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sh; g.fillRect(0, 120, SW, 60);
+    }
+    if (boss.final && t > 2.6) {                                                      // WhatsApp Horse's notification
+      const ny = Math.min(6, -30 + (t - 2.6) * 200);
+      g.fillStyle = '#f2f2f2'; g.beginPath(); g.roundRect(20, ny, 190, 24, 5); g.fill();
+      g.fillStyle = '#25d366'; g.beginPath(); g.arc(33, ny + 12, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `bold 8px ${JANK.num}`; g.textAlign = 'center'; g.fillText('W', 33, ny + 15);
+      g.textAlign = 'left'; g.fillStyle = '#111'; g.font = 'bold 7px Arial, sans-serif'; g.fillText('WhatsApp Horse', 45, ny + 10);
+      g.fillStyle = '#444'; g.font = '6.5px Arial, sans-serif'; g.fillText('added you to the group "THE FINAL EVIL"', 45, ny + 19);
+    }
+    if (t < 1.6) { g.fillStyle = `rgba(255,255,255,${1 - (t - 1.3) / 0.3})`; g.fillRect(0, 0, SW, SH); }   // the white flash between
   }
   g.restore();
 }
@@ -262,7 +304,7 @@ function drawScreen(now) {
   } else {                                                         // the horse trots in place
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
-  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock()); bossIntro(g, clock());
+  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock());
   if (P.bottles) {                                                 // Fireball bottles held: the bottle slot lights up with a count
     g.strokeStyle = Math.floor(now * 3) % 2 ? '#ff6a00' : '#e8b820'; g.lineWidth = 1.5; g.strokeRect(297.5, 96.5, 23, 25);
     outlined(g, 'x' + P.bottles, 318, 119, '#ff6a00', `8px ${JANK.num}`, 'right'); outlined(g, 'F', 302, 104, '#fff', `6px ${JANK.num}`, 'left');
@@ -274,6 +316,7 @@ function drawScreen(now) {
     g.fillStyle = glow; g.fillRect(x - 7, y - 6, 14, 12);
     g.fillStyle = `rgba(255,230,60,${a})`; g.beginPath(); g.ellipse(x - 2.6, y, 1.5, 0.9, 0, 0, 7); g.ellipse(x + 2.6, y, 1.5, 0.9, 0, 0, 7); g.fill();
   }
+  bossIntro(g, clock());                                           // a boss's entrance covers the whole screen, so it goes on top of everything
 }
 
 
@@ -456,7 +499,7 @@ function drawMapScreen(g, now) { // everything on top of the mash, in as many cl
 // game.js shows it (mode 'win') when you walk out of the last exit; a click after 3 seconds plays again.
 let winFx = { at: -1, sparks: [], fallers: [], nextBurst: 0, nextFall: 0, ticked: 0 };
 const WIN_CREDITS = ['STARRING', '', 'MORTY SHAPIRO', 'the horse slayer', '', 'GABE', 'himself', '', 'WHATSAPP HORSE', 'the final evil', '',
-  'CRYING HORSE', 'the first boss', '', 'THE HORSE', 'the second boss', '', 'THE MAN IN THE SKY', 'watching, always', '', 'FIRE HORSES, MINI HORSES, GREEN HORSES', 'themselves', '',
+  'CRYING HORSE', 'the first boss', '', 'SITTING HORSE', 'the second boss', '', 'THE MAN IN THE SKY', 'watching, always', '', 'FIRE HORSES, MINI HORSES, GREEN HORSES', 'themselves', '',
   'THE SEAT IBIZA', 'totem of undying', '', 'MUSIC', 'synthesised by a computer in a browser', '', 'NO HORSES WERE HARMED', '(that is a lie)', '', '', 'THANKS FOR PLAYING'];
 function winRank() {
   if (RUN.deaths === 0) return ['S', 'HORSE GOD'];
