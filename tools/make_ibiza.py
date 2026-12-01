@@ -8,6 +8,7 @@ POLY = [(122, 432), (124, 372), (150, 322), (182, 290), (232, 268), (330, 260), 
         (374, 628), (372, 566), (340, 566), (260, 540), (190, 500), (176, 520), (152, 532), (128, 505), (122, 470)]
 def build():
     im = Image.open(os.path.join(ROOT, "tools", "models", "ibiza.jpg")).convert("RGB")
+    ImageDraw.Draw(im).polygon([(767, 532), (843, 507), (847, 557), (769, 574)], fill=(226, 226, 222), outline=(60, 60, 60))   # blank the real number plate
     S = 4; m = Image.new("L", (im.width * S, im.height * S), 0)
     ImageDraw.Draw(m).polygon([(x * S, y * S) for x, y in POLY], fill=255)
     m = m.resize(im.size, Image.LANCZOS).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))

@@ -253,5 +253,6 @@ if __name__ == "__main__":
     levels = [farm(), forest(), city()]
     rows = lambda key, l: f", {key}: [\n" + ",\n".join(f'    "{r}"' for r in l[key]) + "\n  ]"
     body = ",\n".join("  { " + ", ".join(f"{k}: {json.dumps(v)}" for k, v in l.items() if k not in ("map", "floorMap")) + rows("map", l) + rows("floorMap", l) + " }" for l in levels)
-    open(os.path.join(ROOT, "level.js"), "w").write(HEAD + "var LEVELS = [\n" + body + "\n];\n")
+    solid = f"var SOLID_CHARS = {json.dumps(''.join(sorted(SOLID)))};   // walls and props: the one list the game and tools/check_level.js read\n"
+    open(os.path.join(ROOT, "level.js"), "w").write(HEAD + solid + "var LEVELS = [\n" + body + "\n];\n")
     for l in levels: print(l["name"], len(l["map"][0]), "x", len(l["map"]))

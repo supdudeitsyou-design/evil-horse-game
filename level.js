@@ -4,6 +4,7 @@
 // Props (sprites that block walking): Y tree   L streetlight   n wheelie bin   o hay bale   k barrel   c scarecrow   u pumpkin   F campfire   j log   v stump   q mushrooms
 // Z boss spawn   P player start   h horse   f fire horse   m blue mini horse   g green horse   + oil can (health)   a shotgun shells   b pistol bullets   I Seat Ibiza (totem)
 // floorMap: one char per cell picking a floor texture from `floors` ('.' = the level's `floor`)
+var SOLID_CHARS = "#%&BEFGHKLNSTWXYcjknoquv";   // walls and props: the one list the game and tools/check_level.js read
 var LEVELS = [
   { name: "THE EVIL HORSE FARM", floor: "assets/textures/farm/sparse_grass.jpg", floors: {"d": "assets/textures/farm/muddy_tracks.jpg", "f": "assets/textures/farm/raked_dirt.jpg", "w": "assets/textures/barn/old_planks_02.jpg", "g": "assets/textures/forest/leafy_grass.jpg"}, heights: {"#": 2.4, "X": 2.4, "H": 1.6, "B": 2, "G": 2, "T": 3.2, "W": 1.3, "S": 0.6, "%": 0.7, "&": 0.9, "E": 0.8}, walls: {"#": "assets/textures/bark/bark_brown_02.jpg", "%": "assets/textures/farm/weathered_planks.jpg", "&": "assets/textures/farm/reed_roof_04.jpg", "B": "assets/textures/farm/rusty_corrugated_iron.jpg", "H": "assets/textures/farm/whitewashed_brick.jpg|windows", "S": "assets/textures/farm/stacked_stone_wall.jpg", "W": "assets/textures/barn/old_planks_02.jpg", "T": "assets/textures/farm/red_plaster_weathered.jpg", "E": "assets/textures/farm/forest_leaves_02.jpg"}, map: [
     "##############################X#############################",

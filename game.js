@@ -7,15 +7,25 @@ const cv = document.getElementById('game'), screenCtx = cv.getContext('2d');
 const view = document.createElement('canvas'); view.width = W; view.height = VH;
 const viewCtx = view.getContext('2d');
 let ctx = screenCtx; // everything draws through ctx; render() points it at the view and back
-const SOLID = { '#': 'wall1', '%': 'wall2', '&': 'wall3', 'X': 'exit', 'B': 'wall4', 'H': 'wall5', 'G': 'wall6', 'S': 'wall2', 'W': 'wall4', 'T': 'wall3', 'E': 'wall3', 'K': 'wall4', 'N': 'wall4' }; // fallbacks; each level's `walls` picks the real textures // G: the boss gate, opened with the Evil Token
+// Scenery sprites (drawn in makeProps) that block walking. r: collision radius, size: drawn height, lamp: lights the ground around it.
+const PROPS = {
+  L: { sprite: 'lamp', r: 0.12, size: 2.7, lamp: true },     // streetlight
+  n: { sprite: 'bin', r: 0.25, size: 0.75 },                 // wheelie bin
+  o: { sprite: 'bale', r: 0.45, size: 0.95 },                // round hay bale
+  k: { sprite: 'barrel', r: 0.28, size: 0.7 },               // barrel
+  c: { sprite: 'scarecrow', r: 0.18, size: 1.7 },            // scarecrow
+  u: { sprite: 'pumpkin', r: 0.2, size: 0.38 },              // pumpkin
+  F: { sprite: 'fire', r: 0.35, size: 0.7, lamp: true },     // campfire
+  j: { sprite: 'log', r: 0.4, size: 0.45 },                  // fallen log
+  v: { sprite: 'stump', r: 0.28, size: 0.42 },               // tree stump
+  q: { sprite: 'mushrooms', r: 0.12, size: 0.32 },           // mushrooms
+};
+// Wall letters come from SOLID_CHARS in level.js (written by tools/make_levels.py, also read by tools/check_level.js), minus the props,
+// which become sprites. Value: the texture used when a level's `walls` doesn't name one. G is the boss gate, X the exit.
+const SOLID = Object.fromEntries([...SOLID_CHARS].filter(c => !PROPS[c] && c !== 'Y').map(c => [c, c === 'X' ? 'exit' : c === 'G' ? 'wall6' : 'bark']));
 
 // name: [path, shrink-to width, height]  (shrinking is what makes it look cheap)
 const SRC = {
-  wall1: ['assets/textures/bark/bark_brown_02.jpg', 64, 64],
-  wall2: ['assets/textures/bark/bark_willow.jpg', 64, 64],
-  wall3: ['assets/textures/bark/bark_platanus.jpg', 64, 64],
-  wall4: ['assets/textures/barn/old_planks_02.jpg', 64, 64],                // barn
-  wall5: ['assets/textures/barn/distressed_painted_planks.jpg', 64, 64],    // farmhouse, silo, tractor
   wall6: ['assets/sprites/gate.png', 64, 64],                               // the locked boss gate, with the token's emblem
   exit: ['assets/sprites/exit_wall.png', 64, 64],
   floor: ['assets/textures/ground/burned_ground_01.jpg', 64, 64],
@@ -226,19 +236,6 @@ function reset(next) { // next: carry health and ammo into the next level
 }
 
 const blockedBy = (x, y) => { const c = map[Math.floor(y)]?.[Math.floor(x)]; return c === undefined ? '#' : (c in SOLID ? c : null); };
-// Scenery sprites (drawn in makeProps) that block walking. r: collision radius, size: drawn height, lamp: lights the ground around it.
-const PROPS = {
-  L: { sprite: 'lamp', r: 0.12, size: 2.7, lamp: true },     // streetlight
-  n: { sprite: 'bin', r: 0.25, size: 0.75 },                 // wheelie bin
-  o: { sprite: 'bale', r: 0.45, size: 0.95 },                // round hay bale
-  k: { sprite: 'barrel', r: 0.28, size: 0.7 },               // barrel
-  c: { sprite: 'scarecrow', r: 0.18, size: 1.7 },            // scarecrow
-  u: { sprite: 'pumpkin', r: 0.2, size: 0.38 },              // pumpkin
-  F: { sprite: 'fire', r: 0.35, size: 0.7, lamp: true },     // campfire
-  j: { sprite: 'log', r: 0.4, size: 0.45 },                  // fallen log
-  v: { sprite: 'stump', r: 0.28, size: 0.42 },               // tree stump
-  q: { sprite: 'mushrooms', r: 0.12, size: 0.32 },           // mushrooms
-};
 let trees = [];                                      // props (trees, streetlights, bins, bales): scenery sprites that block walking
 const hitTree = (x, y, r) => trees.some(t => (x - t.x) ** 2 + (y - t.y) ** 2 < (r + t.r) ** 2);
 function move(e, mx, my, r) { // slide along walls and trees; returns the wall char it bumped, if any
@@ -308,6 +305,7 @@ function openGate() { // the Evil Token opens the boss area; the boss (already w
 const PHASE_SECS = 2.6, BEAM_AT = 1.4, BEAM_SECS = 1;   // a boss stage break: he flashes (can't act or be hurt) for PHASE_SECS; the wave beams down when BEAM_AT is left
 function hurtHorse(t, n) {
   if (t.phase > 0 || t.beam > 0 || t.hidden) return;                                            // flashing boss / horses still beaming in can't be hurt
+  if (t.kind === 'boss' && !t.minion && !P.gateShut) return;                       // nor can a boss you shoot through the open gate (his wave would chase you out)
   t.hp -= n; t.state = 'chase';
   const lim = t.maxhp * (1 - (t.waves + 1) / (t.nWaves + 1));                      // the health where this boss's next stage ends
   if (t.kind === 'boss' && !t.minion && t.waves < t.nWaves && t.hp <= lim) {
@@ -465,8 +463,8 @@ function bfsPath(a, b) { // shortest walkable route between two things, as a lis
   return path.concat([[sx, sy]]).reverse();
 }
 function bossStep(t, dt, d) { // huge: follows the shortest route and hits very hard when he reaches you
-  if (!P.gateOpen) return;                                                         // asleep behind the gate until the token opens it
   if (t.state === 'dead') { t.size = Math.max(0.5, t.size - dt * 1.8); t.z = 0; return; } // slumps to the floor
+  if (!P.gateShut) return;                                                         // asleep until you are inside and the door has slammed, so the fight can't spill out through the gate
   if (t.phase > 0) { const was = t.phase; t.phase -= dt; if (was > BEAM_AT && t.phase <= BEAM_AT) { summonWave(t, t.waves - 1); t.hidden = true; t.atk = null; t.warn = false; } return; } // stage break: frozen, then he vanishes as the wave beams in
   if (t.hidden) {                                                                  // invisible, still and harmless until every horse of the wave is dead
     if (things.some(m => m.minion && m.state !== 'dead')) return;
@@ -659,6 +657,7 @@ function update(dt) {
       move(t, t.vx * dt, t.vy * dt, mini ? 0.2 : green ? 0.45 : 0.3);
     }
   }
+  if (things.some(t => t.gone)) things = things.filter(t => !t.gone);             // spent fireballs, blasts and picked-up items
 }
 
 // ---------- rendering ----------
@@ -916,7 +915,7 @@ addEventListener('mouseup', () => { keys.mouse = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());                     // right-click is the bottle throw, not a menu
 addEventListener('mousemove', e => { if (document.pointerLockElement === cv) mouseDX += e.movementX; });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play') { mode = 'paused'; keys.mouse = false; } });
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && P.hasShotgun && gunAt < 0) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (!P) return; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && P.hasShotgun && gunAt < 0) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 

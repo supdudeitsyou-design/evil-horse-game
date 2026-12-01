@@ -1,6 +1,6 @@
 """Packs the CC0 first-person shotgun frames into assets/sprites/weapons/shotgun.png + .json,
 then writes assets/sprites/sprites.js (every sheet's JSON as one script, so the game works from file:// too).
-Run after tools/render_sprites.html:  python tools/pack_sprites.py"""
+Run: python tools/pack_sprites.py"""
 import glob, io, json, os, urllib.request, zipfile
 from PIL import Image
 

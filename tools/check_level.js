@@ -1,14 +1,16 @@
 // Sanity check for every level in level.js: rectangular, sealed border, one P / X / Z, and the exit, the boss spawn,
 // every horse and every pickup reachable on foot from P. Run: node tools/check_level.js
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
-const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "level.js"), "utf8") + ";this.LEVELS=LEVELS", ctx);
-const SOLID = "#%&XBHSWTEYKNLnokcuFjvq";   // G (the boss gate) is checked separately: solid until the token opens it
+const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "level.js"), "utf8") + ";this.LEVELS=LEVELS;this.SOLID_CHARS=SOLID_CHARS", ctx);
+const SOLID = ctx.SOLID_CHARS.replace("G", "");   // G (the boss gate) is checked separately: solid until the token opens it
+const KNOWN = ctx.SOLID_CHARS + ".PZhfmg+abI";   // every letter a map may use
 ctx.LEVELS.forEach(({ name, map: L }, n) => {
   const H = L.length, W = L[0].length, at = (x, y) => L[y][x];
   L.forEach((r, y) => assert.strictEqual(r.length, W, `${name}: row ${y} is ${r.length} wide, expected ${W}`));
   for (let x = 0; x < W; x++) assert(SOLID.includes(L[0][x]) && SOLID.includes(L[H - 1][x]), `${name}: hole in top/bottom border at x=${x}`);
   for (let y = 0; y < H; y++) assert(SOLID.includes(L[y][0]) && SOLID.includes(L[y][W - 1]), `${name}: hole in side border at y=${y}`);
   const find = c => { const o = []; L.forEach((r, y) => [...r].forEach((ch, x) => ch === c && o.push([x, y]))); return o; };
+  L.forEach((r, y) => [...r].forEach((ch, x) => assert(KNOWN.includes(ch), `${name}: unknown letter '${ch}' at ${x},${y}`)));
   for (const c of "PXZ") assert.strictEqual(find(c).length, 1, `${name}: need exactly one '${c}'`);
   assert(find("G").length > 0, `${name}: the boss area needs a gate G`);
   const flood = gateOpen => {
