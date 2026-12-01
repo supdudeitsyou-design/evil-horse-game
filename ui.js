@@ -122,10 +122,15 @@ function bossBarAndMessages(g, now) {
     outlined(g, `KILL THE WAVE FIRST - ${left} LEFT`, VX + W / 2, VY + 60, '#ffe14a', `9px ${JANK.num}`);
   }
   if (boss && !showing && P.gateOpen) {                                                                                                 // boss health bar along the bottom of the view
-    const x = VX + 26, y = VY + VH - 12, w = W - 52;
-    outlined(g, boss.name + (boss.hidden ? ' - VANISHED' : ''), VX + W / 2, y - 3, boss.hidden ? '#9cf' : '#ff3a2a', `9px ${JANK.num}`);
-    g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = '#400'; g.fillRect(x, y, w, 5);
-    g.fillStyle = boss.hidden ? '#667' : boss.phase > 0 && Math.floor(now * 12) % 2 ? '#fff' : '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
+    const x = VX + 26, y = VY + VH - 12, w = W - 52, on = Math.floor(now * 4) % 2;
+    const label = boss.name + (boss.hidden ? ' - VANISHED' : boss.final && boss.rage ? ' - ONLINE' : boss.final ? ' - last seen just now' : '');
+    outlined(g, label, VX + W / 2, y - 3, boss.hidden ? '#9cf' : boss.final ? (boss.rage && on ? '#ff3a2a' : '#25d366') : '#ff3a2a', `9px ${JANK.num}`);
+    g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = boss.final ? '#063' : '#400'; g.fillRect(x, y, w, 5);
+    g.fillStyle = boss.hidden ? '#667' : boss.phase > 0 && Math.floor(now * 12) % 2 ? '#fff' : boss.final ? (boss.rage && on ? '#ff2a1a' : '#25d366') : '#e00000'; g.fillRect(x, y, w * Math.max(0, boss.hp) / boss.maxhp, 5);
+    if (boss.final && boss.warn && boss.atk) {                                                                                         // what he's winding up
+      if (boss.atk.kind === 'call') { if (on) outlined(g, 'INCOMING CALL FROM WHATSAPP HORSE - GET AWAY', VX + W / 2, VY + 52, '#25d366', `10px ${JANK.num}`); }
+      else outlined(g, 'WhatsApp Horse is typing...', VX + W / 2, y - 13, '#cfe', `7px ${JANK.num}`);
+    }
     g.fillStyle = '#000'; for (let k = 1; k <= boss.nWaves; k++) g.fillRect(x + w * (1 - k / (boss.nWaves + 1)) - 1, y, 2, 5);   // stage breaks
   }
 }
@@ -147,6 +152,31 @@ function gunShow(g, now) {
   g.fillStyle = glow; g.fillRect(cx - 90, y - 40, 180, 180);
   g.drawImage(IMG.sheet_shotgun, 0, 0, 320, 180, cx - 182, y - 40, 260, 146);   // the whole frame, so the barrel shows
   outlined(g, 'THE SHOTGUN', cx, VY + 20, '#fff', `10px ${JANK.num}`); outlined(g, 'IS YOURS', cx, VY + 33, '#ffe14a', `10px ${JANK.num}`);
+  g.restore();
+}
+
+// WhatsApp Horse's entrance when the door slams on level 3: a notification drops in ("added you to the group"), the screen goes
+// dark, he zooms in from nothing in a green glow, and his name slams down. The game is frozen meanwhile (game.js, BOSS_INTRO_SECS).
+function bossIntro(g, now) {
+  const t = now - bossIntroAt; if (t < 0 || t > BOSS_INTRO_SECS) return;
+  const cx = VX + W / 2, out = Math.max(0, (t - (BOSS_INTRO_SECS - 0.4)) / 0.4), shake = t < 0.4 || (t > 1.8 && t < 2.2) ? (Math.random() - 0.5) * 6 : 0;
+  g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip(); g.globalAlpha = 1 - out;
+  g.fillStyle = `rgba(0,0,0,${Math.min(0.85, t * 2)})`; g.fillRect(VX, VY, W, VH);
+  const glow = g.createRadialGradient(cx, VY + 105, 0, cx, VY + 105, 110); glow.addColorStop(0, `rgba(37,211,102,${0.55 + 0.2 * Math.sin(t * 9)})`); glow.addColorStop(1, 'rgba(37,211,102,0)');
+  g.fillStyle = glow; g.fillRect(VX, VY, W, VH);
+  const grow = Math.min(1, Math.max(0, (t - 0.5) / 1.2)), ease = 1 - (1 - grow) * (1 - grow), ih = 110 * ease, iw = ih * IMG.whatsapp.width / IMG.whatsapp.height;
+  if (ih > 1) g.drawImage(IMG.whatsapp, cx - iw / 2 + shake, VY + 160 - ih, iw, ih);
+  const drop = Math.min(1, t / 0.35), ny = VY - 30 + drop * 44;                                         // the notification
+  g.fillStyle = '#f2f2f2'; g.beginPath(); g.roundRect(VX + 20, ny, W - 40, 24, 5); g.fill();
+  g.fillStyle = '#25d366'; g.beginPath(); g.arc(VX + 33, ny + 12, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `bold 8px ${JANK.num}`; g.textAlign = 'center'; g.fillText('W', VX + 33, ny + 15);
+  g.textAlign = 'left'; g.fillStyle = '#111'; g.font = 'bold 7px Arial, sans-serif'; g.fillText('WhatsApp Horse', VX + 45, ny + 10);
+  g.fillStyle = '#444'; g.font = '6.5px Arial, sans-serif'; g.fillText('added you to the group "THE FINAL EVIL"', VX + 45, ny + 19);
+  if (t > 1.8) {                                                                                         // the name slams down
+    const s = Math.max(1, 3 - (t - 1.8) * 10);
+    g.save(); g.translate(cx + shake, VY + 172); g.scale(s, s);
+    outlined(g, 'WHATSAPP HORSE', 0, 0, Math.floor(t * 8) % 2 ? '#25d366' : '#ff2a1a', `22px Impact, ${JANK.num}`); g.restore();
+    if (t > 2.3) outlined(g, 'the final evil is online', cx, VY + 183, '#cfe', `7px ${JANK.num}`);
+  }
   g.restore();
 }
 
@@ -192,7 +222,11 @@ function drawScreen(now) {
   const g = screenCtx;
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(FRAME, 0, 0);       // crisp pre-drawn frame, 1:1 pixels
   g.setTransform(UIS, 0, 0, UIS, 0, 0);
-  g.imageSmoothingEnabled = false; g.drawImage(view, VX, VY, W, VH); // only the 3D view is chunky
+  const sh = (P.shake || 0) * 7, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;   // screen shake: the 3D view jolts inside its frame
+  g.save(); g.beginPath(); g.rect(VX, VY, W, VH); g.clip(); g.fillStyle = '#000'; g.fillRect(VX, VY, W, VH);
+  g.imageSmoothingEnabled = false; g.drawImage(view, VX + sx, VY + sy, W, VH); // only the 3D view is chunky
+  if (P.flashCall > 0) { g.fillStyle = `rgba(37,211,102,${P.flashCall * 1.2})`; g.fillRect(VX, VY, W, VH); }   // the call's green shockwave flash
+  g.restore();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(OVERLAY, 0, 0); g.setTransform(UIS, 0, 0, UIS, 0, 0);
   if (mode !== 'title') crosshair(g);
@@ -228,7 +262,7 @@ function drawScreen(now) {
   } else {                                                         // the horse trots in place
     g.drawImage(SIL[Math.floor(now * 12) % SIL.length], fx + fw * ix + (fw * iw - 29) / 2, fy + fh * (iy + ih) - 25, 29, 21);
   }
-  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock());
+  bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock()); bossIntro(g, clock());
   if (P.bottles) {                                                 // Fireball bottles held: the bottle slot lights up with a count
     g.strokeStyle = Math.floor(now * 3) % 2 ? '#ff6a00' : '#e8b820'; g.lineWidth = 1.5; g.strokeRect(297.5, 96.5, 23, 25);
     outlined(g, 'x' + P.bottles, 318, 119, '#ff6a00', `8px ${JANK.num}`, 'right'); outlined(g, 'F', 302, 104, '#fff', `6px ${JANK.num}`, 'left');

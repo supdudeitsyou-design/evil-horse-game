@@ -231,7 +231,7 @@ def city():
     m.place(rnd, [("n", 14)], 4, 3, where=sidewalk)                                     # bins against the buildings
     m.place(rnd, [("h", 22), ("f", 14), ("m", 14), ("g", 10)], 10, 3); m.place(rnd, [("a", 16), ("b", 32), ("+", 15), ("I", 1)], 3, 2)
     F = lambda name: T("city", name)
-    return {"name": "THE CITY", "emptySky": True, "floor": F("concrete_pavers"),
+    return {"name": "THE CITY", "floor": F("concrete_pavers"),
             "floors": {"r": F("asphalt_02"), "-": F("asphalt_02") + "|lineX", "|": F("asphalt_02") + "|lineY", "z": F("asphalt_02") + "|zebraY",
                        "Z": F("asphalt_02") + "|zebraX", "p": F("cobblestone_square"), "t": "assets/textures/barn/old_planks_02.jpg"},
             "heights": {"#": 3, "X": 3, "H": 3, "G": 3, "B": 4, "W": 7, "S": 4, "K": 6, "T": 5, "N": 8, "%": 3, "&": 1.2},   # skyscrapers: a wall of 7 is seven floors

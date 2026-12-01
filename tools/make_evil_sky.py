@@ -69,19 +69,14 @@ def face(w=FACE_W, h=FACE_H, eye=(3.9, 2.6), blur=10):
 
 def build():
     sky = gradient(); clouds(sky); sky = sky.convert("RGBA"); sun(sky)
-    empty = sky.copy()                                                         # same sky, same red sun glow, but nobody in it (level 3: he has come down)
     f = face(); sky.alpha_composite(f, (SUN_X - FACE_W // 2, SUN_Y - FACE_H // 2))
-    empty.convert("RGB").save(os.path.join(ROOT, "assets", "textures", "sky", "evil_sky_empty.png"), optimize=True)
-    boss = face(360, 360, eye=(26, 17), blur=6); boss.save(os.path.join(ROOT, "assets", "sprites", "boss_face.png"), optimize=True)
     out = os.path.join(ROOT, "assets", "textures", "sky", "evil_sky.png")
     sky.convert("RGB").save(out, optimize=True); print("sky", sky.size, os.path.getsize(out) // 1024, "KB")
     log_path = os.path.join(ROOT, "assets", "credits.json"); log = json.load(open(log_path))
     who = {"author": "supplied by the user (photo); sky painted by tools/make_evil_sky.py", "source": "supplied by the user in chat",
            "licence": "NOT CC0 - contains a real person's face photo; get that person's OK before publishing"}
     log["assets/textures/sky/evil_sky.png"] = {"title": "Evil sky with the face as a blood-red sun", **who}
-    log["tools/models/sun-face.jpg"] = {"title": "Face photo used as the sun and the final boss", **who}
-    log["assets/textures/sky/evil_sky_empty.png"] = {"title": "The evil sky without the face (level 3)", **who}
-    log["assets/sprites/boss_face.png"] = {"title": "The final boss: the face from the sky, at full size", **who}
+    log["tools/models/sun-face.jpg"] = {"title": "Face photo used as the sun", **who}
     json.dump(log, open(log_path, "w"), indent=1)
     import importlib.util
     spec = importlib.util.spec_from_file_location("ft", os.path.join(ROOT, "tools", "fetch_textures.py"))

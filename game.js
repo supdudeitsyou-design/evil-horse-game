@@ -23,7 +23,7 @@ const SRC = {
   bark: ['assets/textures/bark/bark_brown_02.jpg'], bottle: ['assets/ui/bottle.png'], oil: ['assets/ui/oil.png'], frame: ['assets/ui/frame.png'], silhouette: ['assets/ui/silhouette.png'], // full-resolution, for the crisp UI (ui.js)
   xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
   tree1: ['assets/sprites/tree1.png'], tree2: ['assets/sprites/tree2.png'], tree3: ['assets/sprites/tree3.png'], tree4: ['assets/sprites/tree4.png'],
-  boss: ['assets/sprites/boss.png'], bossFace: ['assets/sprites/boss_face.png'], token: ['assets/ui/token.png'], skyEmpty: ['assets/textures/sky/evil_sky_empty.png', 1024, 512], // the huge horse and the Evil Token (crisp, ui.js)
+  boss: ['assets/sprites/boss.png'], whatsapp: ['assets/sprites/whatsapp_horse.png'], token: ['assets/ui/token.png'], // the huge horse, WhatsApp Horse (the final boss) and the Evil Token (crisp, ui.js)
   ibiza: ['assets/sprites/ibiza.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
@@ -130,6 +130,15 @@ const FILES = { shot: ['assets/audio/gun.mp3', 0.8, 0], neigh: ['assets/audio/ne
 const SND = {}; for (const [k, [path]] of Object.entries(FILES)) SND[k] = Object.assign(new Audio(path), { preload: 'auto' });
 function sfx(kind, vol = 1) {
   if (!AC) return;
+  if (kind === 'ding' || kind === 'ring') {                                          // a message pop (two quick rising notes) / an incoming call (a trilling ring)
+    const t = AC.currentTime, notes = kind === 'ding' ? [[0, 988], [0.07, 1319]] : Array.from({ length: 16 }, (_, i) => [Math.floor(i / 4) * 0.32 + (i % 4) * 0.05, i % 2 ? 1175 : 880]);
+    for (const [at, f] of notes) {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = kind === 'ding' ? 'sine' : 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(0.22 * vol, t + at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + at + (kind === 'ding' ? 0.18 : 0.06));
+      o.connect(g); g.connect(AC.destination); o.start(t + at); o.stop(t + at + 0.2);
+    }
+    return;
+  }
   if (kind === 'boom') {                                                             // a bottle going off: the gunshot slowed right down, plus a low rumble
     const c = SND.shot.cloneNode(); c.volume = 1; c.playbackRate = 0.45; c.preservesPitch = false; c.play().catch(() => {});
     kind = 'die';
@@ -171,7 +180,7 @@ function reset(next) { // next: carry health and ammo into the next level
   const hp = next ? Math.max(P.hp, 75) : 100, ammo = next ? Math.max(P.ammo, 20) : 20, bullets = next ? Math.max(P.bullets, 50) : 50;
   map = LEVELS[levelNo].map.map(r => r.split(''));
   P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 ? 'shotgun' : 'pistol', hasShotgun: levelNo >= 2, totem: !!next && P.totem, safe: 0, bottles: next ? P.bottles || 0 : 0, throwCd: 0, flashBoom: 0 }; // totem: a held Seat Ibiza, kept between levels
-  things = []; bossSpawn = null; tokenAt = -99;
+  things = []; bossSpawn = null; tokenAt = -99; bossIntroAt = -99;
   gunAt = -99;                                       // CLAVS shotgun comes in CLAV's cutscene (clav.js) at the end of the level 2 boss fight
   P.gateOpen = !map.some(r => r.includes('G'));
   say(LEVELS[levelNo].name + (levelNo === 2 ? ' - 1/2 SWAP GUNS' : ''), 3);
@@ -260,8 +269,8 @@ function roomOf(p) { // every cell reachable from p while the gate is still shut
 function awardToken() { // every horse is dead: you get the Evil Token, and the boss wakes up in his own arena
   P.gotToken = true; tokens++; tokenAt = clock();
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
-  const face = levelNo === 2, hp = BOSS_HP[levelNo];                                // level 3's boss is the man from the sky
-  if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: face ? 'THE MAN IN THE SKY' : 'THE HORSE', sprite: face ? 'bossFace' : 'boss', sz: face ? 12 : 4.6, size: face ? 12 : 4.6, hitR: face ? 4.6 : 0,
+  const final = levelNo === 2, hp = BOSS_HP[levelNo];                               // level 3's boss is WhatsApp Horse
+  if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: final ? 'WHATSAPP HORSE' : 'THE HORSE', sprite: final ? 'whatsapp' : 'boss', sz: final ? 7 : 4.6, size: final ? 7 : 4.6, hitR: final ? 2.4 : 0, final,
     speed: 1.5 + 0.25 * levelNo, dmg: 30, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
@@ -269,7 +278,9 @@ let gateCells = [];
 function setGate(ch) { gateCells.forEach(([x, y]) => map[y][x] = ch); }
 function openGate() { // the Evil Token opens the boss area; the boss (already waiting inside) wakes up
   P.gateOpen = true; gateCells = []; map.forEach((r, y) => r.forEach((c, x) => { if (c === 'G') { r[x] = '.'; gateCells.push([x, y]); } }));
-  sfx('die'); sfx('neigh', 1); say('THE TOKEN OPENS THE GATE - SOMETHING HUGE WAKES UP', 3.5);
+  sfx('die'); sfx('neigh', 1);
+  if (levelNo === 2) { sfx('ding'); say('THE TOKEN OPENS THE GATE - YOU HAVE 1 NEW MESSAGE', 3.5); }
+  else say('THE TOKEN OPENS THE GATE - SOMETHING HUGE WAKES UP', 3.5);
 }
 const PHASE_SECS = 2.6, BEAM_AT = 1.4, BEAM_SECS = 1;   // a boss stage break: he flashes (can't act or be hurt) for PHASE_SECS; the wave beams down when BEAM_AT is left
 function hurtHorse(t, n) {
@@ -279,10 +290,11 @@ function hurtHorse(t, n) {
   if (t.kind === 'boss' && !t.minion && t.waves < t.nWaves && t.hp <= lim) {
     t.hp = lim; t.phase = PHASE_SECS; t.cd = 1; sfx('neigh', 1);
     const type = WAVE_TYPES[LEVEL_WAVES[levelNo][t.waves]];
-    say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
+    if (t.final) { ++t.waves; sfx('ding'); say(`WHATSAPP HORSE ADDED ${type.label} TO THE GROUP`, PHASE_SECS); }
+    else say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
   } else if (t.hp <= 0) {
     t.state = 'dead'; sfx('die'); if (t.kind !== 'boss') dropLoot(t);
-    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); say('THE DOORS ARE OPEN', 3); if (levelNo === 1 && !P.hasShotgun) setTimeout(() => { if (mode === 'play' || mode === 'paused') Clav.start(); }, 1800); } }
+    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); if (t.final) finalDeath(t); else say('THE DOORS ARE OPEN', 3); if (levelNo === 1 && !P.hasShotgun) setTimeout(() => { if (mode === 'play' || mode === 'paused') Clav.start(); }, 1800); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
     t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
@@ -322,27 +334,63 @@ const LEVEL_WAVES = [['horse', 'fire', 'mini'], ['horse', 'fire', 'mini', 'green
 const BOSS_HP = [1800, 3600, 6500];                   // each boss is tougher than the last, without turning into a long grind
 const WAVE_SCALE = [1.25, 1.6, 2];                   // later bosses summon bigger waves (the boss-horse wave stays at 2 + level)
 // Boss attacks, per level: each is a short warning (the boss flickers and stands still), then it lands. Dodge by moving.
-const BOSS_ATTACKS = [['fan', 'charge'], ['fan', 'charge', 'stomp'], ['fan', 'charge', 'stomp', 'ring']];
-const ATTACK_WARN = { fan: 0.7, charge: 0.9, stomp: 1.0, ring: 1.1 };
+// WhatsApp Horse (level 3) has his own: spam (a stream of chat bubbles), ring (bubbles every way), call (an incoming call that
+// lands as a shockwave - get far away), ticks (homing blue double ticks) and charge. When he goes ONLINE (his last stage) he's faster
+// and attacks twice as often.
+const BOSS_ATTACKS = [['fan', 'charge'], ['fan', 'charge', 'stomp'], ['spam', 'ring', 'call', 'ticks', 'charge']];
+const ATTACK_WARN = { fan: 0.7, charge: 0.9, stomp: 1.0, ring: 1.1, spam: 0.6, call: 1.4, ticks: 0.8 };
 function fireball(t, a) { things.push({ kind: 'fireball', x: t.x, y: t.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, size: 0.42, z: 0.3 }); }
+function bubble(t, a, sp = 5.5) { things.push({ kind: 'fireball', sprite: 'bubble', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 0.55, z: 0.9, dmg: 8 }); }
+function ticks(t, a) { things.push({ kind: 'fireball', sprite: 'ticks', home: true, life: 5, x: t.x, y: t.y, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2, size: 0.5, z: 0.6, dmg: 12 }); }
+let bossIntroAt = -99; const BOSS_INTRO_SECS = 3.8;   // WhatsApp Horse's title card when the door slams (freezes the game, like the token)
+function finalDeath(t) { // WhatsApp Horse leaves the group: green blasts all over him, the screen shakes, then the doors open
+  say('WHATSAPP HORSE HAS LEFT THE GROUP', 4); P.shake = 1.2; sfx('ding');
+  for (let i = 0; i < 9; i++) setTimeout(() => {
+    things.push({ kind: 'boom', x: t.x + (Math.random() - 0.5) * 3, y: t.y + (Math.random() - 0.5) * 3, age: 0, size: 0.6, z: Math.random() * 1.5 });
+    sfx('boom'); P.shake = Math.max(P.shake, 0.6); P.flashBoom = 0.2;
+  }, 150 + i * 220);
+  setTimeout(() => say('THE DOORS ARE OPEN - GET TO THE EXIT', 3), 2400);
+}
+function makeChatSprites() { // the chat bubble and the blue double tick WhatsApp Horse throws, drawn here rather than loaded
+  const b = document.createElement('canvas'); b.width = 64; b.height = 52; let g = b.getContext('2d');
+  g.fillStyle = '#25d366'; g.beginPath(); g.roundRect(2, 2, 60, 38, 12); g.fill(); g.beginPath(); g.moveTo(10, 36); g.lineTo(4, 50); g.lineTo(22, 38); g.fill();
+  g.strokeStyle = '#0b5d2a'; g.lineWidth = 3; g.beginPath(); g.roundRect(2, 2, 60, 38, 12); g.stroke();
+  g.fillStyle = '#fff'; for (const x of [18, 32, 46]) { g.beginPath(); g.arc(x, 21, 4.5, 0, 7); g.fill(); }
+  IMG.bubble = b;
+  const k = document.createElement('canvas'); k.width = 64; k.height = 40; g = k.getContext('2d');
+  g.strokeStyle = '#34b7f1'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
+  for (const dx of [0, 16]) { g.beginPath(); g.moveTo(6 + dx, 20); g.lineTo(18 + dx, 32); g.lineTo(40 + dx, 6); g.stroke(); }
+  IMG.ticks = k;
+}
 function bossAttack(t, dt, d) { // returns true while an attack has the boss busy (he doesn't chase or bite)
   if (t.atk) {
     const k = t.atk.kind; t.atk.t += dt; t.warn = t.atk.t < ATTACK_WARN[k];
+    if (t.warn && k === 'call' && !t.atk.rang) { t.atk.rang = true; sfx('ring'); }   // the incoming call rings while he winds up
     if (t.warn) return true;
     if (!t.atk.done) {                                                              // the moment it lands
       t.atk.done = true; const a = Math.atan2(P.y - t.y, P.x - t.x);
       if (k === 'fan') for (let i = -2 - levelNo; i <= 2 + levelNo; i++) fireball(t, a + i * 0.2);
-      if (k === 'ring') for (let i = 0; i < 20; i++) fireball(t, i * 6.283 / 20);
+      if (k === 'ring' && !t.final) for (let i = 0; i < 20; i++) fireball(t, i * 6.283 / 20);
       if (k === 'stomp') { sfx('die'); if (d < 6 + t.sz * 0.2) damage(t.dmg * 0.6); }
       if (k === 'charge') { t.atk.vx = Math.cos(a) * 9; t.atk.vy = Math.sin(a) * 9; t.atk.hit = false; }
-      if (k !== 'charge') sfx('spit', 1);
+      if (k === 'call') { sfx('boom'); P.shake = 0.8; P.flashCall = 0.4; if (d < 9) damage(t.rage ? 24 : 20); }                // the call connects: a shockwave
+      if (k === 'ticks') { for (let i = 0; i < (t.rage ? 4 : 2); i++) ticks(t, a + (i - (t.rage ? 1.5 : 0.5)) * 0.6); sfx('ding'); }
+      if (k === 'ring' && t.final) { const n = t.rage ? 28 : 22; for (let i = 0; i < n; i++) bubble(t, i * 6.283 / n + a); t.atk.second = !!t.rage; }
+      if (k === 'spam') t.atk.next = 0;
+      if (k !== 'charge' && k !== 'call') sfx('spit', 1);
     }
+    if (k === 'spam' && t.atk.t < ATTACK_WARN.spam + 1.4) {                          // message spam: a stream of bubbles at you
+      t.atk.next -= dt;
+      if (t.atk.next <= 0) { t.atk.next = t.rage ? 0.06 : 0.09; bubble(t, Math.atan2(P.y - t.y, P.x - t.x) + (Math.random() - 0.5) * 0.5, 6.5); if (Math.random() < 0.3) sfx('ding'); }
+      return true;
+    }
+    if (k === 'ring' && t.atk.second && t.atk.t > ATTACK_WARN.ring + 0.35) { t.atk.second = false; for (let i = 0; i < 28; i++) bubble(t, (i + 0.5) * 6.283 / 28); } // online: a second ring
     if (k === 'charge' && t.atk.t < ATTACK_WARN.charge + 0.8) {                     // a straight, fast dash
       if (move(t, t.atk.vx * dt, t.atk.vy * dt, 0.4)) t.atk.t = 99;
       if (!t.atk.hit && d < Math.min(t.sz * 0.48, 3.6) + 0.5) { t.atk.hit = true; damage(t.dmg); sfx('neigh', 1); }
       return true;
     }
-    if (k === 'charge' || t.atk.t > ATTACK_WARN[k] + 0.4) { t.atk = null; t.atkCd = 2.5 + Math.random() * 2; t.warn = false; return false; }
+    if (k === 'charge' || t.atk.t > ATTACK_WARN[k] + 0.4) { t.atk = null; t.atkCd = (t.final ? 1.8 + Math.random() * 1.5 : 2.5 + Math.random() * 2) * (t.rage ? 0.5 : 1); t.warn = false; return false; }
     return true;
   }
   t.atkCd = (t.atkCd ?? 3) - dt;
@@ -389,10 +437,17 @@ function bossStep(t, dt, d) { // huge: follows the shortest route and hits very 
   if (t.phase > 0) { const was = t.phase; t.phase -= dt; if (was > BEAM_AT && t.phase <= BEAM_AT) { summonWave(t, t.waves - 1); t.hidden = true; t.atk = null; t.warn = false; } return; } // stage break: frozen, then he vanishes as the wave beams in
   if (t.hidden) {                                                                  // invisible, still and harmless until every horse of the wave is dead
     if (things.some(m => m.minion && m.state !== 'dead')) return;
-    t.hidden = false; t.cd = 1.5; t.atkCd = 3; sfx('neigh', 1); say('THE BOSS RETURNS', 2.5);
+    t.hidden = false; t.cd = 1.5; t.atkCd = 3; sfx('neigh', 1);
+    if (t.final && t.waves === t.nWaves && !t.rage) { t.rage = true; t.speed *= 1.5; t.atkCd = 1.2; P.shake = 0.8; sfx('ding'); say('WHATSAPP HORSE IS ONLINE - HE IS FURIOUS', 3); } // his last stage
+    else say(t.final ? 'WHATSAPP HORSE IS BACK ONLINE' : 'THE BOSS RETURNS', 2.5);
   }
   t.pain -= dt; t.cd -= dt; t.repath -= dt; t.size = t.sz + 0.15 * Math.sin(clock() * 1.4);
-  if (t.sprite === 'bossFace') t.z = 0.5 + 0.12 * Math.sin(clock() * 1.1);         // the face hovers
+  if (t.final) {                                                                   // WhatsApp Horse gallops (bounces) and faces the way he moves on screen
+    const mx = t.x - (t.lx ?? t.x), my = t.y - (t.ly ?? t.y); t.lx = t.x; t.ly = t.y;
+    const moving = Math.hypot(mx, my) > 0.0005, side = mx * P.px + my * P.py;    // + = moving right across the screen (the photo faces left)
+    if (moving && Math.abs(side) > 0.0003) t.flip = side > 0;
+    t.z = moving && !t.atk ? Math.abs(Math.sin(clock() * (t.rage ? 10 : 7))) * 0.3 : 0;
+  }
   if (!t.minion && bossAttack(t, dt, d)) return;
   if (t.repath <= 0) { t.path = bfsPath(t, P); t.repath = 0.4; }
   const next = t.path && t.path.length > 1 ? t.path[1] : null, tx = next ? next[0] + 0.5 : P.x, ty = next ? next[1] + 0.5 : P.y;
@@ -456,7 +511,9 @@ function update(dt) {
   }
   if (P.gateOpen && !P.gateShut && !P.bossDead) {                                 // step inside the boss area and the door slams shut behind you
     const b = things.find(t => t.kind === 'boss' && !t.minion);
-    if (b && b.room.has(Math.floor(P.x) + ',' + Math.floor(P.y))) { P.gateShut = true; setGate('G'); sfx('die'); say('THE DOOR SLAMS SHUT - NO ESCAPE', 3); }
+    if (b && b.room.has(Math.floor(P.x) + ',' + Math.floor(P.y))) { P.gateShut = true; setGate('G'); sfx('die');
+      if (b.final) { bossIntroAt = clock(); P.shake = 1; [0, 0.25, 0.5, 1.2, 1.45].forEach(s => setTimeout(() => sfx('ding'), s * 1000)); } // WhatsApp Horse's entrance (ui.js)
+      else say('THE DOOR SLAMS SHUT - NO ESCAPE', 3); }
   }
   if (keys.Space || keys.mouse) shoot();
   if (keys.KeyF) { keys.KeyF = false; throwBottle(); }
@@ -465,9 +522,15 @@ function update(dt) {
   for (const t of things) {
     if (t.gone || t.kind === 'prop') continue;
     const ex = P.x - t.x, ey = P.y - t.y, d = Math.hypot(ex, ey);
-    if (t.kind === 'fireball') {
+    if (t.kind === 'fireball') {                                                    // fire horses' bottles, and WhatsApp Horse's bubbles and ticks
+      if (t.home) {                                                                 // blue ticks turn towards you, slowly, then fizzle out
+        t.life -= dt; if (t.life <= 0) { t.gone = true; continue; }
+        const sp = Math.hypot(t.vx, t.vy), want = Math.atan2(ey, ex), have = Math.atan2(t.vy, t.vx);
+        let turn = want - have; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); const a = have + Math.max(-1.6 * dt, Math.min(1.6 * dt, turn));
+        t.vx = Math.cos(a) * sp; t.vy = Math.sin(a) * sp;
+      }
       if (move(t, t.vx * dt, t.vy * dt, 0.05)) t.gone = true;
-      else if (d < 0.4) { t.gone = true; damage(10); }
+      else if (d < 0.45) { t.gone = true; damage(t.dmg || 10); }
       continue;
     }
     if (t.kind === 'bottle') {                                                    // a Fireball bottle on the ground
@@ -547,6 +610,8 @@ function buildFloor(lamps) {
 function spriteFor(t, now) {
   if (!isHorse(t)) {
     const img = IMG[t.sprite || t.kind];
+    if (t.kind === 'fireball' && t.sprite) return [IMG[t.sprite], 0, 0, IMG[t.sprite].width, IMG[t.sprite].height, false]; // chat bubbles, blue ticks
+    if (t.sprite === 'whatsapp') return [img, 0, 0, img.width, img.height, !!t.flip];                                       // WhatsApp Horse faces where he's going
     if (t.kind === 'fireball' || t.kind === 'thrown') return [IMG.fireball, (Math.floor(now * 14) % 8) * 48, 0, 48, 48, false]; // a Fireball bottle, tumbling
     if (t.kind === 'bottle') return [IMG.fireball, 0, 0, 48, 48, false];                                                     // one lying on the ground
     if (t.kind === 'boom') return [IMG.fire, 0, 0, IMG.fire.width, IMG.fire.height, Math.floor(now * 20) % 2 === 0];           // the blast, flickering
@@ -579,7 +644,7 @@ function drawSky(h) {
   if (P.heaven) {                                    // after CLAV: a clear blue sky for the rest of the level
     const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2f7fe0'); g.addColorStop(1, '#bfe4ff'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); return;
   }
-  const sky = LEVELS[levelNo].emptySky ? IMG.skyEmpty : IMG.sky, fov = 2 * Math.atan(PLANE), sw = sky.width * fov / (2 * Math.PI);
+  const sky = IMG.sky, fov = 2 * Math.atan(PLANE), sw = sky.width * fov / (2 * Math.PI);
   let sx = ((Math.atan2(P.dy, P.dx) - fov / 2) / (2 * Math.PI) * sky.width) % sky.width; if (sx < 0) sx += sky.width;
   const top = sky.height * 0.2, sh = sky.height * 0.5 - top, first = Math.min(sw, sky.width - sx);
   ctx.drawImage(sky, sx, top, first, sh, 0, 0, W * first / sw, h);
@@ -696,7 +761,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   const gunning = clock() - gunAt < GUN_SECS;
   if (!gunning && gunAt > 0) { gunAt = -99; P.weapon = 'shotgun'; }       // the shotgun lands in your hands
-  if (mode === 'play' && clock() - tokenAt > TOKEN_SECS && !gunning) update(dt); // the Evil Token animation freezes everything
+  if (mode === 'play' && clock() - tokenAt > TOKEN_SECS && !gunning && clock() - bossIntroAt > BOSS_INTRO_SECS) update(dt); // the Evil Token and the final boss's title card freeze everything
+  if (P) { P.shake = Math.max(0, (P.shake || 0) - dt); P.flashCall = Math.max(0, (P.flashCall || 0) - dt); }   // screen shake (ui.js) and the call's green flash
   if (mode === 'title') titleScreen();
   else render(now / 1000);
   bigtitle.style.display = mode === 'title' && !window.introOn ? 'block' : 'none'; // intro.js drops its own copy in first
@@ -716,6 +782,7 @@ function song() { // the track for what's happening now; undefined leaves the in
   if (mode === 'win') return 'intro';
   if (mode === 'dead') return null;
   const boss = P.gateOpen && !P.bossDead && things.some(t => t.kind === 'boss' && !t.minion && t.state !== 'dead');
+  if (boss && levelNo === 2) return things.some(t => t.final && t.rage) ? 'finalrage' : 'final';   // WhatsApp Horse has his own track
   return boss ? 'boss' + levelNo : ['farm', 'forest', 'city'][levelNo] || 'farm';
 }
 
@@ -748,6 +815,7 @@ loaded.then(() => {
   makeProps();
   for (const l of LEVELS) for (const spec of Object.values(l.walls || {})) if (spec.includes('|')) IMG[spec] = wallDeco(spec);
   SPRITE_SHEETS.minihorse = SPRITE_SHEETS.greenhorse = SPRITE_SHEETS.horse;
+  makeChatSprites();                                                               // WhatsApp Horse's bubbles and ticks
   IMG.bullets = tintSheet(IMG.ammo, '#e8b830');                                    // the bullet box: the shell box washed brass
   IMG.sheet_minihorse = tintSheet(IMG.sheet_horse, '#1f4dff'); IMG.sheet_greenhorse = tintSheet(IMG.sheet_horse, '#16c534');
   buildUI(); // ui.js

@@ -5,6 +5,7 @@
 //   boss0 / boss1 / boss2  the boss fight: fast, double kick, screaming lead; each level's boss is higher and faster
 //   map     the between-levels map: slow, creepy music-box picking over a drone
 //   heaven  CLAV's cutscene: choir, bells and harp in D major
+//   final / finalrage  WhatsApp Horse, the last boss; finalrage once he goes ONLINE
 // intro.js drives the intro with Music.start(buildAt, dropAt) and Music.dropNow(). N mutes the music.
 const Music = (() => {
   const D2 = 73.42;                               // the low D everything is tuned to
@@ -33,6 +34,11 @@ const Music = (() => {
       gtr: ['000.000.00.0.1-.', '000.000.00.0.6-5', '0.00.00.0.00c-b-', '000.000.6-5-3-1-'],
       lead: ['................', '................', 'c---------------', 'b-------6-------'],
       kick: ['..x...x...x...x.'], snare: ['....x.......x...'], hat: ['x.x.x.x.x.x.x.x.'] },
+    // WhatsApp Horse: the hardest track - near-constant chugs, a double-kick floor, crashes every other bar, a wailing lead
+    final: { bpm: 172, vol: 0.75, kickOnChug: true, crash: 2,
+      gtr: ['0000.000.000.1-.', '0000.000.000.6-5', '0.0.00.0.0.0c-b-', '0000.000.6-5-1-0-'],
+      lead: ['c-----b-----6---', 'c-----f-----e---', 'c-b-c-b-c-b-6---', 'f---e---c---b---'],
+      kick: ['x.x.x.x.x.x.x.x.'], snare: ['....x.......x...'], hat: ['xoxoxoxoxoxoxoxo'] },
     // CLAV's cutscene: a choir swelling through D - A - Bm - G, bells ringing out the chords, a soft harp underneath
     heaven: { bpm: 66, vol: 0.7, minor: [9],
       choir: ['0---------------', '7---------------', '9---------------', '5---------------'],
@@ -45,6 +51,7 @@ const Music = (() => {
   };
   const BOSS_LEVEL = [{ key: 0, bpm: 0 }, { key: 1, bpm: 8 }, { key: 3, bpm: 16 }]; // each boss a step higher and faster
   function song(name) {
+    if (name === 'finalrage') return { ...SONGS.final, key: 1, bpm: SONGS.final.bpm + 14, crash: 1 };   // WhatsApp Horse ONLINE: up a step and faster
     const m = /^boss(\d)$/.exec(name);
     if (!m) return SONGS[name];
     const v = BOSS_LEVEL[+m[1]] || BOSS_LEVEL[0];
