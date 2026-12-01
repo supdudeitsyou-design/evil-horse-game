@@ -182,7 +182,7 @@ function reset(next) { // next: carry health and ammo into the next level
   map = LEVELS[levelNo].map.map(r => r.split(''));
   P = { x: 0, y: 0, dx: 1, dy: 0, px: 0, py: PLANE, hp, ammo, bullets, cd: 0, flash: 0, hurt: 0, glow: 0, bob: 0, kills: 0, total: 0, gotToken: false, bossDead: false, weapon: levelNo >= 2 ? 'shotgun' : 'pistol', hasShotgun: levelNo >= 2, totem: !!next && P.totem, safe: 0, bottles: next ? P.bottles || 0 : 0, throwCd: 0, flashBoom: 0 }; // totem: a held Seat Ibiza, kept between levels
   things = []; bossSpawn = null; tokenAt = -99; bossIntroAt = -99;
-  gunAt = -99;                                       // CLAVS shotgun comes in CLAV's cutscene (clav.js) at the end of the level 2 boss fight
+  gunAt = -99;                                       // GABES shotgun comes in GABE's cutscene (gabe.js) at the end of the level 2 boss fight
   P.gateOpen = !map.some(r => r.includes('G'));
   say(LEVELS[levelNo].name + (levelNo === 2 ? ' - 1/2 SWAP GUNS' : ''), 3);
   map.forEach((row, y) => row.forEach((c, x) => {
@@ -295,7 +295,7 @@ function hurtHorse(t, n) {
     else say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
   } else if (t.hp <= 0) {
     t.state = 'dead'; sfx('die'); if (t.kind !== 'boss') { dropLoot(t); RUN.kills++; } else if (!t.minion) RUN.bosses++;
-    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); if (t.final) finalDeath(t); else say('THE DOORS ARE OPEN', 3); if (levelNo === 1 && !P.hasShotgun) setTimeout(() => { if (mode === 'play' || mode === 'paused') Clav.start(); }, 1800); } }
+    if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); if (t.final) finalDeath(t); else say('THE DOORS ARE OPEN', 3); if (levelNo === 1 && !P.hasShotgun) setTimeout(() => { if (mode === 'play' || mode === 'paused') Gabe.start(); }, 1800); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
     t.pain = 0.25; if (Math.random() < 0.4) sfx('neigh', 0.7);
@@ -642,7 +642,7 @@ function text(s, x, y, size, color, align = 'center', font = 'Impact, "Arial Bla
 }
 
 function drawSky(h) {
-  if (P.heaven) {                                    // after CLAV: a clear blue sky for the rest of the level
+  if (P.heaven) {                                    // after GABE: a clear blue sky for the rest of the level
     const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2f7fe0'); g.addColorStop(1, '#bfe4ff'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); return;
   }
   const sky = IMG.sky, fov = 2 * Math.atan(PLANE), sw = sky.width * fov / (2 * Math.PI);
@@ -779,7 +779,7 @@ function frame(now) {
 function song() { // the track for what's happening now; undefined leaves the intro's track playing on the title screen
   if (mode === 'title') return undefined;
   if (mode === 'map') return 'map';
-  if (mode === 'clav') return 'heaven';
+  if (mode === 'gabe') return 'heaven';
   if (mode === 'win') return 'intro';
   if (mode === 'dead') return null;
   const boss = P.gateOpen && !P.bossDead && things.some(t => t.kind === 'boss' && !t.minion && t.state !== 'dead');

@@ -1,29 +1,29 @@
-// CLAV's cutscene, when the level 2 boss dies: a divine light breaks through and turns the sky clear and blue, CLAV comes
+// GABE's cutscene, when the level 2 boss dies: a divine light breaks through and turns the sky clear and blue, GABE comes
 // down slowly from the heavens and talks Animal Crossing style (babbling blips as the words type out; click for the next
-// line; he bobs while he speaks), flies back up, and then CLAVS shotgun is shown spinning in a glow before it's yours.
-// game.js calls Clav.start(); while it runs the game is in mode 'clav' (frozen, playing the 'heaven' track in music.js).
-const Clav = (() => {
+// line; he bobs while he speaks), flies back up, and then GABES shotgun is shown spinning in a glow before it's yours.
+// game.js calls Gabe.start(); while it runs the game is in mode 'gabe' (frozen, playing the 'heaven' track in music.js).
+const Gabe = (() => {
   const LINES = [
-    'Hello child, my name is CLAV.',
+    'Hello child, my name is GABE.',
     'My great soldier, you have done well.',
     'Here is a gift to help defeat the final great evil that will come.',
     'Make sure to use your ammo sparingly and be careful.',
-    'CLAV out.',
+    'GABE out.',
   ];
   const LIGHT = 2.6, DESCEND = 4.6, ASCEND = 2.2, FLASH = 0.7;   // seconds for each part
   const CPS = 30;                                                 // letters typed per second
 
-  const pic = new Image(); pic.src = 'assets/sprites/clav.png';
+  const pic = new Image(); pic.src = 'assets/sprites/gabe.png';
   let root, cv2, g, box, textEl, more, title, takeIt, snap;
   let state = 'off', t0 = 0, line = 0, shown = 0, lineAt = 0, units = [], endAt = 0, blipAt = 0;
   const now = () => performance.now() / 1000;
   const clouds = Array.from({ length: 11 }, (_, i) => ({ x: (i * 0.37) % 1, y: 0.08 + ((i * 0.53) % 1) * 0.62, s: 0.07 + ((i * 0.29) % 1) * 0.09, v: 0.008 + ((i * 0.17) % 1) * 0.012 }));
 
   function build() {
-    root = document.createElement('div'); root.id = 'clav';
+    root = document.createElement('div'); root.id = 'gabe';
     root.innerHTML = `<canvas></canvas>
-      <div class="box"><img class="tag" src="assets/ui/clav_name.png" alt="CLAV"><div class="text"></div><div class="more">&#9660;</div></div>
-      <img class="title" src="assets/ui/clavs_shotgun.png" alt="CLAVS shotgun Aquired"><div class="take">click to take it</div>`;
+      <div class="box"><img class="tag" src="assets/ui/gabe_name.png" alt="GABE"><div class="text"></div><div class="more">&#9660;</div></div>
+      <img class="title" src="assets/ui/gabes_shotgun.png" alt="GABES Shotgun Acquired"><div class="take">click to take it</div>`;
     document.getElementById('screen').appendChild(root);
     cv2 = root.querySelector('canvas'); g = cv2.getContext('2d');
     box = root.querySelector('.box'); textEl = root.querySelector('.text'); more = root.querySelector('.more');
@@ -32,14 +32,14 @@ const Clav = (() => {
     addEventListener('keydown', e => { if (state !== 'off' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); click(); } });
   }
 
-  // the words as units to type out: single letters, and his name as the gold CLAV image
+  // the words as units to type out: single letters, and his name as the gold GABE image
   function unitsOf(s) {
     const out = [];
-    s.split(/(CLAV)/).forEach(part => { if (part === 'CLAV') out.push({ name: true }); else for (const ch of part) out.push({ ch }); });
+    s.split(/(GABE)/).forEach(part => { if (part === 'GABE') out.push({ name: true }); else for (const ch of part) out.push({ ch }); });
     return out;
   }
   function showText() {
-    textEl.innerHTML = units.slice(0, shown).map(u => u.name ? '<img class="nm" src="assets/ui/clav_name.png" alt="CLAV">' : u.ch === ' ' ? ' ' : u.ch.replace(/[<>&]/g, '')).join('');
+    textEl.innerHTML = units.slice(0, shown).map(u => u.name ? '<img class="nm" src="assets/ui/gabe_name.png" alt="GABE">' : u.ch === ' ' ? ' ' : u.ch.replace(/[<>&]/g, '')).join('');
     more.style.visibility = shown >= units.length && Math.floor(now() * 2.5) % 2 ? 'visible' : 'hidden';
   }
   function sayLine(i) { line = i; units = unitsOf(LINES[i]); shown = 0; lineAt = now(); box.classList.add('on'); }
@@ -75,7 +75,7 @@ const Clav = (() => {
   function finish() {
     state = 'off'; root.style.display = 'none'; title.classList.remove('on'); takeIt.classList.remove('on');
     P.hasShotgun = true; P.weapon = 'shotgun'; P.ammo = Math.max(P.ammo, 25); P.heaven = true; P.glow = 0.4;   // the sky stays blue for the rest of the level
-    sfx('pickup'); say('CLAVS SHOTGUN - 1/2 SWAP GUNS', 3);
+    sfx('pickup'); say('GABES SHOTGUN - 1/2 SWAP GUNS', 3);
     mode = 'play';
     try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {}
   }
@@ -83,7 +83,7 @@ const Clav = (() => {
   function start() {
     if (!root) build();
     snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d').drawImage(cv, 0, 0); // the game as it was
-    mode = 'clav'; keys.mouse = false; document.exitPointerLock?.();
+    mode = 'gabe'; keys.mouse = false; document.exitPointerLock?.();
     root.style.display = 'block'; state = 'light'; t0 = now(); line = 0;
     requestAnimationFrame(tick);
   }
@@ -100,7 +100,7 @@ const Clav = (() => {
       for (const [dx, dy, k] of [[0, 0, 1], [0.8, 0.1, 0.8], [-0.8, 0.12, 0.75], [0.35, -0.35, 0.7], [-0.3, -0.3, 0.65]]) { g.beginPath(); g.ellipse(x + dx * s, y + dy * s, s * k, s * k * 0.62, 0, 0, 7); g.fill(); }
     }
   }
-  function drawClav(W, H, y, t, talking) {          // halo, glow, and the man himself, bobbing while he talks
+  function drawGabe(W, H, y, t, talking) {          // halo, glow, and the man himself, bobbing while he talks
     const h = H * 0.62, w = h * (pic.width / pic.height || 1.1), x = W / 2;
     const halo = g.createRadialGradient(x, y + h * 0.3, 0, x, y + h * 0.3, h * 0.85); halo.addColorStop(0, 'rgba(255,250,200,0.95)'); halo.addColorStop(0.45, 'rgba(255,230,120,0.45)'); halo.addColorStop(1, 'rgba(255,230,120,0)');
     g.fillStyle = halo; g.fillRect(x - h, y - h * 0.6, h * 2, h * 2);
@@ -119,7 +119,7 @@ const Clav = (() => {
       g.fillStyle = `rgba(255,255,210,${0.5 + 0.5 * Math.sin(t * 6 + i)})`; g.fillRect(sx - 1.5, sy - 1.5, 3, 3);
     }
   }
-  function shotgun(W, H, t) {                       // CLAVS shotgun: spinning on the spot in a pulsing holy glow
+  function shotgun(W, H, t) {                       // GABES shotgun: spinning on the spot in a pulsing holy glow
     const bg = g.createRadialGradient(W / 2, H * 0.58, 0, W / 2, H * 0.58, W * 0.7); bg.addColorStop(0, '#3b2a06'); bg.addColorStop(1, '#0a0614');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.save(); g.translate(W / 2, H * 0.58); g.rotate(t * 0.3);
@@ -145,7 +145,7 @@ const Clav = (() => {
     poly([[-0.16, -0.045], [0, -0.04], [0, 0.04], [-0.16, 0.05]], steel);                                              // receiver
     g.strokeStyle = '#ffd34a'; g.lineWidth = 0.006 * L; g.strokeRect(-0.15 * L, -0.032 * L, 0.13 * L, 0.06 * L);      // gold trim
     g.strokeStyle = '#222'; g.lineWidth = 0.008 * L; g.beginPath(); g.arc(-0.09 * L, 0.06 * L, 0.03 * L, 0.1, Math.PI - 0.1); g.stroke(); // trigger guard
-    g.fillStyle = '#ffd34a'; g.font = `bold ${0.045 * L}px "Times New Roman", serif`; g.textAlign = 'center'; g.fillText('CLAV', -0.32 * L, 0.05 * L); // engraved
+    g.fillStyle = '#ffd34a'; g.font = `bold ${0.045 * L}px "Times New Roman", serif`; g.textAlign = 'center'; g.fillText('GABE', -0.32 * L, 0.05 * L); // engraved
   }
 
   function tick() {
@@ -170,7 +170,7 @@ const Clav = (() => {
       const p = state === 'descend' ? Math.min(1, t / DESCEND) : 1, ease = 1 - (1 - p) * (1 - p) * (1 - p);
       const y = -H * 0.75 + ease * H * 0.83 + Math.sin(T * 1.3) * H * 0.008;
       const talking = state === 'talk' && shown < units.length;
-      drawClav(W, H, y, T, talking);
+      drawGabe(W, H, y, T, talking);
       if (state === 'descend' && t > DESCEND + 0.4) { state = 'talk'; sayLine(0); }
       if (state === 'talk') {
         const want = Math.min(units.length, Math.floor((now() - lineAt) * CPS));
@@ -180,7 +180,7 @@ const Clav = (() => {
     } else if (state === 'ascend') {                // up he goes, faster and faster, then a flash
       sky(W, H, T);
       const p = t / ASCEND, y = H * 0.08 - p * p * H * 1.1;
-      drawClav(W, H, y, T, false);
+      drawGabe(W, H, y, T, false);
       if (p > 0.75) { g.fillStyle = `rgba(255,255,255,${(p - 0.75) / 0.25})`; g.fillRect(0, 0, W, H); }
       if (t > ASCEND) { state = 'gun'; t0 = now(); title.classList.add('on'); }
     } else if (state === 'gun') {

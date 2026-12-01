@@ -4,7 +4,7 @@
 //   farm / forest / city   one calmer track per level, half-time and spacious so the gunfire sits on top
 //   boss0 / boss1 / boss2  the boss fight: fast, double kick, screaming lead; each level's boss is higher and faster
 //   map     the between-levels map: slow, creepy music-box picking over a drone
-//   heaven  CLAV's cutscene: choir, bells and harp in D major
+//   heaven  GABE's cutscene: choir, bells and harp in D major
 //   final / finalrage  WhatsApp Horse, the last boss; finalrage once he goes ONLINE
 // intro.js drives the intro with Music.start(buildAt, dropAt) and Music.dropNow(). N mutes the music.
 const Music = (() => {
@@ -39,7 +39,7 @@ const Music = (() => {
       gtr: ['0000.000.000.1-.', '0000.000.000.6-5', '0.0.00.0.0.0c-b-', '0000.000.6-5-1-0-'],
       lead: ['c-----b-----6---', 'c-----f-----e---', 'c-b-c-b-c-b-6---', 'f---e---c---b---'],
       kick: ['x.x.x.x.x.x.x.x.'], snare: ['....x.......x...'], hat: ['xoxoxoxoxoxoxoxo'] },
-    // CLAV's cutscene: a choir swelling through D - A - Bm - G, bells ringing out the chords, a soft harp underneath
+    // GABE's cutscene: a choir swelling through D - A - Bm - G, bells ringing out the chords, a soft harp underneath
     heaven: { bpm: 66, vol: 0.7, minor: [9],
       choir: ['0---------------', '7---------------', '9---------------', '5---------------'],
       bell: ['c.......g...j...', 'b.......e...j...', 'c.......g...e...', 'c...9.......e...'],

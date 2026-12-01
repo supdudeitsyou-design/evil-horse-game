@@ -543,14 +543,14 @@
   "source": "supplied by the user in chat",
   "licence": "photo supplied by the user; the WhatsApp logo is a trademark of its owner"
  },
- "assets/sprites/clav.png": {
-  "title": "CLAV, in his cutscene after the level 2 boss; background removed",
+ "assets/sprites/gabe.png": {
+  "title": "GABE, in his cutscene after the level 2 boss; background removed",
   "author": "supplied by the user (photo); cut out with Adobe's background removal",
   "source": "supplied by the user in chat",
   "licence": "NOT CC0 - a real person's photo, used with their OK (confirmed by the user)"
  },
- "assets/ui/clavs_shotgun.png": {
-  "title": "Gold 'CLAVS shotgun Aquired' title; assets/ui/clav_name.png is its CLAV cropped out",
+ "assets/ui/gabes_shotgun.png": {
+  "title": "Gold 'GABES Shotgun Acquired' title; assets/ui/gabe_name.png is its GABE cropped out",
   "author": "supplied by the user",
   "source": "supplied by the user in chat",
   "licence": "supplied by the user"
