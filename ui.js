@@ -450,3 +450,105 @@ function drawMapScreen(g, now) { // everything on top of the mash, in as many cl
   else txt(`click ${label} to go there`, W / 2 + 8, VH - 9, { font: '7px "Comic Sans MS", cursive', fill: '#7a0000', box: '#2a2a2a', rot: 0.02 });
   g.restore();
 }
+
+// The win screen: full screen, no HUD. YOU ESCAPED slams in over the evil sky while fireworks go off and dead horses (and the
+// odd WhatsApp Horse) rain down; the run's stats count up one by one, a rank gets stamped on, then the credits roll.
+// game.js shows it (mode 'win') when you walk out of the last exit; a click after 3 seconds plays again.
+let winFx = { at: -1, sparks: [], fallers: [], nextBurst: 0, nextFall: 0, ticked: 0 };
+const WIN_CREDITS = ['STARRING', '', 'MORTY SHAPIRO', 'the horse slayer', '', 'CLAV', 'himself', '', 'WHATSAPP HORSE', 'the final evil', '',
+  'THE HORSE', 'the horse', '', 'THE MAN IN THE SKY', 'watching, always', '', 'FIRE HORSES, MINI HORSES, GREEN HORSES', 'themselves', '',
+  'THE SEAT IBIZA', 'totem of undying', '', 'MUSIC', 'synthesised by a computer in a browser', '', 'NO HORSES WERE HARMED', '(that is a lie)', '', '', 'THANKS FOR PLAYING'];
+function winRank() {
+  if (RUN.deaths === 0) return ['S', 'HORSE GOD'];
+  if (RUN.deaths <= 2) return ['A', 'HORSE NIGHTMARE'];
+  if (RUN.deaths <= 5) return ['B', 'DECENT SLAYER'];
+  return ['C', 'HORSE FOOD'];
+}
+function winScreen(g, now) {
+  const t = now - winAt;
+  if (winFx.at !== winAt) winFx = { at: winAt, sparks: [], fallers: [], nextBurst: 0.3, nextFall: 0, ticked: 0, last: t };
+  const dt = Math.min(0.05, Math.max(0, t - winFx.last)); winFx.last = t;
+  // the evil sky, stretched across the whole screen, burning redder
+  ctx = viewCtx; ctx.imageSmoothingEnabled = false; drawSky(VH); ctx = screenCtx;
+  g.imageSmoothingEnabled = false; g.drawImage(view, 0, 0, SW, SH); g.imageSmoothingEnabled = true;
+  const dusk = g.createLinearGradient(0, 0, 0, SH); dusk.addColorStop(0, 'rgba(20,0,0,0.55)'); dusk.addColorStop(1, 'rgba(120,10,0,0.55)');
+  g.fillStyle = dusk; g.fillRect(0, 0, SW, SH);
+
+  // dead horses (and sometimes WhatsApp Horse) falling out of the sky, tumbling
+  winFx.nextFall -= dt;
+  if (winFx.nextFall <= 0) { winFx.nextFall = 0.18; winFx.fallers.push({ x: Math.random() * SW, y: -20, vy: 35 + Math.random() * 45, r: Math.random() * 6, vr: (Math.random() - 0.5) * 5, wa: Math.random() < 0.12, s: 0.7 + Math.random() * 0.6 }); }
+  const sh = SPRITE_SHEETS.horse, da = sh.animations.death, df = da.frames - 1;
+  winFx.fallers = winFx.fallers.filter(f => (f.y += f.vy * dt, f.r += f.vr * dt, f.y < SH + 30));
+  for (const f of winFx.fallers) {
+    g.save(); g.translate(f.x, f.y); g.rotate(f.r); g.globalAlpha = 0.85;
+    if (f.wa) g.drawImage(IMG.whatsapp, -14 * f.s, -13 * f.s, 28 * f.s, 26 * f.s);
+    else g.drawImage(IMG.sheet_horse, df * sh.frameWidth, da.row * sh.frameHeight, sh.frameWidth, sh.frameHeight, -16 * f.s, -12 * f.s, 32 * f.s, 24 * f.s);
+    g.restore();
+  }
+
+  // fireworks: fire, gold, blood and WhatsApp green
+  winFx.nextBurst -= dt;
+  if (winFx.nextBurst <= 0) {
+    winFx.nextBurst = 0.35 + Math.random() * 0.5;
+    const bx = 30 + Math.random() * (SW - 60), by = 20 + Math.random() * 80, col = ['#ff3a10', '#ffb020', '#ffe680', '#c00000', '#25d366'][Math.floor(Math.random() * 5)];
+    for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, sp = 25 + Math.random() * 55; winFx.sparks.push({ x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.9 + Math.random() * 0.6, age: 0, col }); }
+    if (t < 30) sfx('boom', 0.22);
+  }
+  winFx.sparks = winFx.sparks.filter(p => (p.age += dt) < p.life);
+  for (const p of winFx.sparks) {
+    p.vy += 40 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt;
+    g.globalAlpha = 1 - p.age / p.life; g.fillStyle = p.col; g.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
+  }
+  g.globalAlpha = 1;
+
+  // YOU ESCAPED: slams down from huge, the screen jolts
+  const slam = Math.min(1, t / 0.35), s = 3 - 2 * slam, jolt = t < 0.6 ? (Math.random() - 0.5) * 6 * (1 - t / 0.6) : 0;
+  g.save(); g.translate(SW / 2 + jolt, 42 + jolt); g.scale(s, s);
+  const fire = g.createLinearGradient(0, -26, 0, 2); fire.addColorStop(0, '#fff27a'); fire.addColorStop(0.5, '#ff8a10'); fire.addColorStop(1, '#c00000'); // in the text's own space
+  g.font = '34px Impact, "Arial Black", sans-serif'; g.textAlign = 'center';
+  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText('YOU ESCAPED', 0, 0); g.fillStyle = fire; g.fillText('YOU ESCAPED', 0, 0); g.restore();
+  if (t > 0.7) {
+    g.save(); g.globalAlpha = Math.min(1, (t - 0.7) * 3); g.shadowColor = '#ffd34a'; g.shadowBlur = 8;
+    outlined(g, 'MORTY THE HORSE SLAYER', SW / 2, 58, '#ffd34a', `bold 11px "Times New Roman", serif`); g.restore();
+  }
+
+  // the stats count up one line at a time, then fade out for the credits
+  const statsOut = Math.max(0, Math.min(1, (t - 9) / 0.8));
+  if (t > 1.4 && statsOut < 1) {
+    const m = Math.floor(RUN.time / 60), sec = Math.floor(RUN.time % 60);
+    const lines = [['HORSES SLAYED', RUN.kills, v => String(v)], ['BOSSES KILLED', RUN.bosses, v => `${v} / 3`], ['EVIL TOKENS', tokens, v => `${v} / ${LEVELS.length}`],
+      ['DEATHS', RUN.deaths, v => String(v)], ['TIME', Math.round(RUN.time), v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`]];
+    g.save(); g.globalAlpha = 1 - statsOut;
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(SW / 2 - 78, 68, 156, 80); g.strokeStyle = '#ffd34a'; g.lineWidth = 0.8; g.strokeRect(SW / 2 - 78, 68, 156, 80);
+    lines.forEach(([label, val, fmt], i) => {
+      const lt = t - 1.4 - i * 0.55; if (lt < 0) return;
+      if (winFx.ticked <= i) { winFx.ticked = i + 1; sfx('pickup'); }
+      const shown = Math.round(val * Math.min(1, lt / 0.6));
+      outlined(g, label, SW / 2 - 70, 84 + i * 14, '#fff', `9px ${JANK.num}`, 'left');
+      outlined(g, fmt(shown), SW / 2 + 70, 84 + i * 14, '#ff8a10', `10px Impact, ${JANK.num}`, 'right');
+    });
+    if (t > 4.4) {                                                        // the rank, stamped on crooked
+      const [letter, title] = winRank(), st = Math.min(1, (t - 4.4) / 0.2), ss = 2.2 - 1.2 * st;
+      if (winFx.ticked < 6) { winFx.ticked = 6; sfx('boom', 0.5); }
+      g.save(); g.translate(SW / 2 + 92, 120); g.rotate(-0.25); g.scale(ss, ss); g.globalAlpha = (1 - statsOut) * st;
+      g.strokeStyle = '#e00000'; g.lineWidth = 2; g.strokeRect(-30, -22, 60, 40);
+      g.fillStyle = '#e00000'; g.font = '26px Impact, sans-serif'; g.textAlign = 'center'; g.fillText(letter, 0, 6);
+      g.font = `6px ${JANK.num}`; g.fillText(title, 0, 15); g.restore();
+    }
+    g.restore();
+  }
+
+  // the credits roll up the middle, over and over
+  if (t > 9.4) {
+    const ct = t - 9.4, lh = 11, total = WIN_CREDITS.length * lh + 120, off = (ct * 14) % total;
+    g.save(); g.beginPath(); g.rect(0, 66, SW, 108); g.clip();
+    WIN_CREDITS.forEach((line, i) => {
+      const y = 180 + i * lh - off; if (y < 60 || y > 185) return;
+      const big = line === line.toUpperCase() && line !== '';
+      outlined(g, line, SW / 2, y, big ? '#ffd34a' : '#e8d8b0', big ? `bold 9px "Times New Roman", serif` : `italic 7px "Times New Roman", serif`);
+    });
+    g.restore();
+  }
+
+  if (t > 3 && Math.floor(t * 2) % 2) outlined(g, 'CLICK TO PLAY AGAIN', SW / 2, 190, '#fff', `9px ${JANK.num}`);
+}

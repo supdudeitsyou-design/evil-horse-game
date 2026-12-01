@@ -4,6 +4,8 @@ A cheap-looking early-2000s first-person shooter. The horses have gone wrong. Th
 
 **Play it here: https://evil-horse-game.pages.dev/** (also on GitHub Pages at https://supdudeitsyou-design.github.io/evil-horse-game/)
 
+**Closed for now:** the page only loads the game with the secret key, opened once as `.../#key=THE-KEY` (that browser then remembers it). Only the key's SHA-256 is in `index.html`; to open the game to everyone again, take out the gate script there and load the scripts directly.
+
 ## Controls
 
 - WASD: move

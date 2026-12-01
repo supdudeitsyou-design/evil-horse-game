@@ -140,7 +140,7 @@ function sfx(kind, vol = 1) {
     return;
   }
   if (kind === 'boom') {                                                             // a bottle going off: the gunshot slowed right down, plus a low rumble
-    const c = SND.shot.cloneNode(); c.volume = 1; c.playbackRate = 0.45; c.preservesPitch = false; c.play().catch(() => {});
+    const c = SND.shot.cloneNode(); c.volume = Math.min(1, vol); c.playbackRate = 0.45; c.preservesPitch = false; c.play().catch(() => {});
     kind = 'die';
   }
   if (FILES[kind]) {                                                                 // the real sound files; the rest are synthesised below
@@ -174,6 +174,7 @@ const isEnemy = t => isHorse(t) || t.kind === 'boss';
 const clock = () => performance.now() / 1000;
 function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay, until: clock() + delay + secs }; } // banner drawn by ui.js
 
+let RUN = { start: 0, kills: 0, deaths: 0, bosses: 0, time: 0 }, winAt = -99;   // the whole run's stats, for the win screen (ui.js)
 let tokensBase = 0;                                  // tokens held when the current level began, so dying and replaying cannot farm extras
 function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
@@ -256,7 +257,7 @@ function damage(n) {
   if (mode !== 'play' || P.safe > 0) return;
   P.hp -= n; P.hurt = 0.6; P.safe = 0.35; sfx('hurt');                             // a moment of mercy after every hit, so a pack can't shred you in one go
   if (P.hp <= 0 && P.totem) { P.totem = false; P.hp = 100; P.safe = 1.5; P.glow = 0.6; sfx('ibiza'); say('THE SEAT IBIZA SAVED YOU - TOTEM USED UP', 3); } // totem of undying
-  else if (P.hp <= 0) { P.hp = 0; mode = 'dead'; document.exitPointerLock?.(); }
+  else if (P.hp <= 0) { P.hp = 0; mode = 'dead'; RUN.deaths++; document.exitPointerLock?.(); }
 }
 function roomOf(p) { // every cell reachable from p while the gate is still shut: the boss's own area, where his waves must appear
   const seen = new Set([Math.floor(p.x) + ',' + Math.floor(p.y)]), q = [[Math.floor(p.x), Math.floor(p.y)]];
@@ -293,7 +294,7 @@ function hurtHorse(t, n) {
     if (t.final) { ++t.waves; sfx('ding'); say(`WHATSAPP HORSE ADDED ${type.label} TO THE GROUP`, PHASE_SECS); }
     else say(`WAVE ${++t.waves} - ${type.meet === levelNo ? 'MEET THE ' : ''}${type.label}`, PHASE_SECS);
   } else if (t.hp <= 0) {
-    t.state = 'dead'; sfx('die'); if (t.kind !== 'boss') dropLoot(t);
+    t.state = 'dead'; sfx('die'); if (t.kind !== 'boss') { dropLoot(t); RUN.kills++; } else if (!t.minion) RUN.bosses++;
     if (t.kind === 'boss') { if (!t.minion) { P.bossDead = true; P.gateShut = false; setGate('.'); things.forEach(m => { if (m.minion) m.state = 'dead'; }); if (t.final) finalDeath(t); else say('THE DOORS ARE OPEN', 3); if (levelNo === 1 && !P.hasShotgun) setTimeout(() => { if (mode === 'play' || mode === 'paused') Clav.start(); }, 1800); } }
     else if (!t.minion && ++P.kills === P.total) awardToken();
   } else {
@@ -504,7 +505,7 @@ function update(dt) {
     if (bump === 'X') {
       if (!P.bossDead) say(P.gotToken ? 'THE DOOR IS LOCKED - KILL THE BOSS' : 'THE DOOR IS LOCKED - KILL EVERY HORSE', 2);
       else if (levelNo + 1 < LEVELS.length) { mode = 'map'; mapAt = clock(); keys.mouse = false; document.exitPointerLock?.(); } // the between-levels map (ui.js); click the next place to go on
-      else { mode = 'win'; document.exitPointerLock?.(); }
+      else { mode = 'win'; RUN.time = clock() - RUN.start; winAt = clock(); keys.mouse = false; document.exitPointerLock?.(); } // the epic win screen (ui.js)
     } else if (bump === 'G') {
       if (P.gateShut) say('THE DOOR IS SHUT - KILL THE BOSS', 2); else if (P.gotToken) openGate(); else say('THE BOSS GATE NEEDS AN EVIL TOKEN - KILL EVERY HORSE', 2);
     }
@@ -764,12 +765,12 @@ function frame(now) {
   if (mode === 'play' && clock() - tokenAt > TOKEN_SECS && !gunning && clock() - bossIntroAt > BOSS_INTRO_SECS) update(dt); // the Evil Token and the final boss's title card freeze everything
   if (P) { P.shake = Math.max(0, (P.shake || 0) - dt); P.flashCall = Math.max(0, (P.flashCall || 0) - dt); }   // screen shake (ui.js) and the call's green flash
   if (mode === 'title') titleScreen();
+  else if (mode === 'win') winScreen(screenCtx, now / 1000);                 // full screen, no HUD (ui.js)
   else render(now / 1000);
   bigtitle.style.display = mode === 'title' && !window.introOn ? 'block' : 'none'; // intro.js drops its own copy in first
-  logo.style.display = mode === 'title' ? 'none' : '';                             // the corner logo belongs to the HUD
+  logo.style.display = mode === 'title' || mode === 'win' ? 'none' : '';           // the corner logo belongs to the HUD
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
   if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
-  if (mode === 'win') overlay('YOU ESCAPED', [`evil tokens: ${tokens} of ${LEVELS.length}`, 'click to play again'], '#4f4');
   if (mode === 'map') drawMapScreen(screenCtx, now / 1000);                  // ui.js
   Music.want(song());                                                        // music.js crossfades when this changes
   requestAnimationFrame(frame);
@@ -795,7 +796,8 @@ cv.addEventListener('mousedown', e => {
     try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {}
     return;
   }
-  if (mode !== 'paused') { if (mode === 'title' || mode === 'win') { levelNo = 0; tokensBase = 0; } reset(); } // dying replays the same level; winning starts over
+  if (mode === 'win' && clock() - winAt < 3) return;                         // let the win screen land before a click can skip it
+  if (mode !== 'paused') { if (mode === 'title' || mode === 'win') { levelNo = 0; tokensBase = 0; RUN = { start: clock(), kills: 0, deaths: 0, bosses: 0, time: 0 }; } reset(); } // dying replays the same level; winning starts over
   mode = 'play';
   try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {} // some embedded views refuse it; arrows still turn
 });
