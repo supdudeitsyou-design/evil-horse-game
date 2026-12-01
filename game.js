@@ -754,6 +754,15 @@ function titleScreen() { // the title fills the whole screen: no HUD frame until
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, SW, SH);
   ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space to shoot', 'walk into the EXIT wall to escape', 'CLICK TO START']
     .forEach((l, i) => text(l, SW / 2, 122 + i * 14, 10, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
+  disclaimer();
+}
+function disclaimer() { // bottom right of the title screen, circled in red marker with an arrow pointing at it, MS Paint style
+  const cx = 280, cy = 176, f = '"Comic Sans MS", "Comic Sans", cursive';
+  ['DISCLAIMER:', "I don't actually", 'endorse the IDF.', 'Everything in this', 'game is satire.'].forEach((l, i) => text(l, cx, cy - 13 + i * 7, i ? 6 : 6.5, i ? '#fff' : '#ff3a2a', 'center', f));
+  ctx.strokeStyle = '#e00000'; ctx.lineWidth = 2.2; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.ellipse(cx, cy - 3, 37, 23, -0.05, 0.2, Math.PI * 2 + 0.45); ctx.stroke();                   // the circle, overshooting where it starts
+  ctx.beginPath(); ctx.moveTo(306, 106); ctx.quadraticCurveTo(312, 132, 293, 149); ctx.stroke();                      // the arrow, down from the clear space above
+  ctx.beginPath(); ctx.moveTo(293, 140); ctx.lineTo(292, 150); ctx.lineTo(302, 149); ctx.stroke();
 }
 
 // ---------- loop + input ----------
