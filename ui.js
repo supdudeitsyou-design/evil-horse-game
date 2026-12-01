@@ -456,7 +456,7 @@ function drawMapScreen(g, now) { // everything on top of the mash, in as many cl
 // game.js shows it (mode 'win') when you walk out of the last exit; a click after 3 seconds plays again.
 let winFx = { at: -1, sparks: [], fallers: [], nextBurst: 0, nextFall: 0, ticked: 0 };
 const WIN_CREDITS = ['STARRING', '', 'MORTY SHAPIRO', 'the horse slayer', '', 'GABE', 'himself', '', 'WHATSAPP HORSE', 'the final evil', '',
-  'THE HORSE', 'the horse', '', 'THE MAN IN THE SKY', 'watching, always', '', 'FIRE HORSES, MINI HORSES, GREEN HORSES', 'themselves', '',
+  'CRYING HORSE', 'the first boss', '', 'THE HORSE', 'the second boss', '', 'THE MAN IN THE SKY', 'watching, always', '', 'FIRE HORSES, MINI HORSES, GREEN HORSES', 'themselves', '',
   'THE SEAT IBIZA', 'totem of undying', '', 'MUSIC', 'synthesised by a computer in a browser', '', 'NO HORSES WERE HARMED', '(that is a lie)', '', '', 'THANKS FOR PLAYING'];
 function winRank() {
   if (RUN.deaths === 0) return ['S', 'HORSE GOD'];

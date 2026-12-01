@@ -272,7 +272,7 @@ function awardToken() { // every horse is dead: you get the Evil Token, and the 
   P.gotToken = true; tokens++; tokenAt = clock();
   [0, 0.18, 0.36, 0.7].forEach(ms => setTimeout(() => sfx('pickup'), ms * 1000));
   const final = levelNo === 2, hp = BOSS_HP[levelNo];                               // level 3's boss is WhatsApp Horse
-  if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: final ? 'WHATSAPP HORSE' : 'THE HORSE', sprite: final ? 'whatsapp' : 'boss', sz: final ? 7 : 4.6, size: final ? 7 : 4.6, hitR: final ? 2.4 : 0, final,
+  if (bossSpawn) things.push({ ...bossSpawn, room: roomOf(bossSpawn), kind: 'boss', name: final ? 'WHATSAPP HORSE' : levelNo === 0 ? 'CRYING HORSE' : 'THE HORSE', sprite: final ? 'whatsapp' : 'boss', sz: final ? 7 : 4.6, size: final ? 7 : 4.6, hitR: final ? 2.4 : 0, final,
     speed: 1.8 + 0.3 * levelNo, dmg: 35, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
 }
