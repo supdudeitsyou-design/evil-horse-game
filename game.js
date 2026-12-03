@@ -34,7 +34,7 @@ const SRC = {
   xhair: ['assets/ui/xhair.png'], // the red crosshair, drawn crisp by ui.js
   tree1: ['assets/sprites/tree1.png'], tree2: ['assets/sprites/tree2.png'], tree3: ['assets/sprites/tree3.png'], tree4: ['assets/sprites/tree4.png'],
   boss: ['assets/sprites/boss.png'], whatsapp: ['assets/sprites/whatsapp_horse.png'], sitting: ['assets/sprites/sitting_horse.png'], token: ['assets/ui/token.png'], // the huge horse, WhatsApp Horse (the final boss) and the Evil Token (crisp, ui.js)
-  ibiza: ['assets/sprites/ibiza.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
+  ibiza: ['assets/sprites/ibiza.png'], celsius: ['assets/sprites/celsius.png'], health: ['assets/sprites/health.png'], ammo: ['assets/sprites/ammo.png'], fireball: ['assets/sprites/fireball.png'],
 };
 for (const [name, sheet] of Object.entries(SPRITE_SHEETS)) SRC['sheet_' + name] = [sheet.image]; // from assets/sprites/sprites.js
 for (const l of LEVELS) {                            // per-level wall and floor textures, keyed by path
@@ -202,7 +202,7 @@ const isEnemy = t => isHorse(t) || t.kind === 'boss';
 const clock = () => performance.now() / 1000;
 function say(text, secs = 2.5, delay = 0) { msg = { text, from: clock() + delay, until: clock() + delay + secs }; } // banner drawn by ui.js
 
-let RUN = { start: 0, kills: 0, deaths: 0, bosses: 0, time: 0 }, winAt = -99;   // the whole run's stats, for the win screen (ui.js)
+let RUN = { start: 0, kills: 0, deaths: 0, bosses: 0, time: 0, sudo: [] }, winAt = -99;   // the whole run's stats, for the win screen (ui.js)
 let tokensBase = 0;                                  // tokens held when the current level began, so dying and replaying cannot farm extras
 function reset(next) { // next: carry health and ammo into the next level
   if (next) tokensBase = tokens; else tokens = tokensBase;
@@ -232,7 +232,30 @@ function reset(next) { // next: carry health and ammo into the next level
   }));
   for (const t of things) if (isHorse(t)) Object.assign(t, { state: 'idle', cd: 1, pain: 0, attack: 0, anim: Math.random() * 2, vx: 0, vy: 0 });
   P.total = things.filter(isHorse).length; trees = things.filter(t => t.kind === 'prop');
+  const free = [...roomOf(P)].map(k => k.split(',').map(Number))                   // two Celsius cans, somewhere you can walk to before the boss gate
+    .filter(([x, y]) => map[y][x] === '.' && Math.hypot(x + 0.5 - P.x, y + 0.5 - P.y) > 4 && !hitTree(x + 0.5, y + 0.5, 0.3) && !things.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y));
+  for (let i = 0; i < 2 && free.length; i++) { const [x, y] = free.splice(Math.floor(Math.random() * free.length), 1)[0]; things.push({ x: x + 0.5, y: y + 0.5, kind: 'celsius', size: 0.45 }); }
+  SNAP = null;
   buildFloor(things.filter(t => t.lamp));
+}
+
+// Celsius: a can you pick up (one at a time) and drink with C for 10 seconds of speed.
+const BOOST = { secs: 10, speed: 1.6 };
+function drinkCelsius() {
+  if (mode !== 'play' || !P.celsius) return;
+  P.celsius = false; P.boost = BOOST.secs; P.glow = 0.4; sfx('pickup'); say('CELSIUS - LIVE FIT - SPEED FOR 10 SECONDS', 2);
+}
+// The sudo save: once a level's horses are all dead (and again as the boss door slams) the game snapshots everything. Die before the
+// boss does and you can load it, once per level per run (RUN.sudo lists the levels where you did, for the win screen).
+let SNAP = null;
+function checkpoint() { SNAP = structuredClone({ map, P, things, tokens, gateCells }); }
+const canSudo = () => SNAP && !RUN.sudo.includes(levelNo);
+function sudoLoad() {
+  ({ map, P, things, tokens, gateCells } = structuredClone(SNAP));
+  trees = things.filter(t => t.kind === 'prop'); tokenAt = bossIntroAt = -99; miniKey = null;
+  RUN.sudo.push(levelNo); P.safe = 1.5; P.hurt = 0;
+  for (const k in keys) keys[k] = false;
+  say('SUDO SAVE LOADED - LAST CHANCE', 3);
 }
 
 const blockedBy = (x, y) => { const c = map[Math.floor(y)]?.[Math.floor(x)]; return c === undefined ? '#' : (c in SOLID ? c : null); };
@@ -291,6 +314,7 @@ function awardToken() { // every horse is dead: you get the Evil Token, and the 
     sz: final ? 7 : 4.6, size: final ? 7 : 4.6, hitR: final ? 2.4 : 0, final,
     speed: (1.8 + 0.3 * levelNo) * D().bossSpeed, dmg: 35, hp, maxhp: hp, state: 'chase', waves: 0, nWaves: LEVEL_WAVES[levelNo].length, pain: 0, cd: 1.5, path: null, repath: 0, vx: 0, vy: 0, anim: 0, z: 0 });
   say('TAKE THE TOKEN TO THE BOSS GATE', 3, TOKEN_SECS);
+  checkpoint();
 }
 let gateCells = [];
 function setGate(ch) { gateCells.forEach(([x, y]) => map[y][x] = ch); }
@@ -562,13 +586,14 @@ function update(dt) {
   const str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   let mx = P.dx * fwd - P.dy * str, my = P.dy * fwd + P.dx * str;
   const len = Math.hypot(mx, my);
-  P.vx = len ? mx / len * 3.2 : 0; P.vy = len ? my / len * 3.2 : 0;                // your velocity (laser horses aim ahead of you)
+  const run = 3.2 * (P.boost > 0 ? BOOST.speed : 1);                               // a Celsius makes you faster
+  P.vx = len ? mx / len * run : 0; P.vy = len ? my / len * run : 0;                // your velocity (laser horses aim ahead of you)
   if (P.dashT > 0) {                                                               // the Q jump: a quick hop straight backwards, untouchable
     const step = Math.min(dt, P.dashT); P.dashT -= step;
     move(P, -P.dashDx * DASH.speed * step, -P.dashDy * DASH.speed * step, 0.25);
   }
   if (len) {
-    mx *= 3.2 * dt / len; my *= 3.2 * dt / len; P.bob += dt * 10;
+    mx *= run * dt / len; my *= run * dt / len; P.bob += dt * 10;
     const bump = move(P, mx, my, 0.25);
     if (bump === 'X') {
       if (!P.bossDead) say(P.gotToken ? 'THE DOOR IS LOCKED - KILL THE BOSS' : 'THE DOOR IS LOCKED - KILL EVERY HORSE', 2);
@@ -580,14 +605,15 @@ function update(dt) {
   }
   if (P.gateOpen && !P.gateShut && !P.bossDead) {                                 // step inside the boss area and the door slams shut behind you
     const b = things.find(t => t.kind === 'boss' && !t.minion);
-    if (b && b.room.has(Math.floor(P.x) + ',' + Math.floor(P.y))) { P.gateShut = true; setGate('G'); sfx('die');
+    if (b && b.room.has(Math.floor(P.x) + ',' + Math.floor(P.y))) { P.gateShut = true; setGate('G'); checkpoint(); sfx('die');
       P.shake = 0.6; say('THE DOOR SLAMS SHUT - NO ESCAPE', 3); if (b.final) [0, 0.25].forEach(s => setTimeout(() => sfx('ding'), s * 1000)); }
   }
   if (keys.Space || keys.mouse) shoot();
   if (keys.KeyF) { keys.KeyF = false; throwBottle(); }
   if (keys.KeyE) { keys.KeyE = false; punch(); }
   if (keys.KeyQ) { keys.KeyQ = false; jumpBack(); }
-  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.punchCd = (P.punchCd || 0) - dt; P.dashCd = (P.dashCd || 0) - dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
+  if (keys.KeyC) { keys.KeyC = false; drinkCelsius(); }
+  P.safe -= dt; P.cd -= dt; P.flash -= dt; P.throwCd -= dt; P.punchCd = (P.punchCd || 0) - dt; P.dashCd = (P.dashCd || 0) - dt; P.boost = (P.boost || 0) - dt; P.flashBoom -= dt; P.hurt = Math.max(0, P.hurt - dt); P.glow = Math.max(0, P.glow - dt);
 
   for (const t of things) {
     if (t.gone || t.kind === 'prop') continue;
@@ -614,6 +640,11 @@ function update(dt) {
       continue;
     }
     if (t.kind === 'boom') { t.age += dt; t.size = 0.6 + t.age * 6; if (t.age > 0.45) t.gone = true; continue; }
+    if (t.kind === 'celsius') {                                                   // one can at a time
+      if (d < 0.7 && !P.celsius) { t.gone = true; P.celsius = true; P.glow = 0.3; sfx('pickup'); say('CELSIUS - PRESS C TO DRINK IT', 2.5); }
+      else if (d < 0.7 && clock() - (P.fullAt || 0) > 3) { P.fullAt = clock(); say('YOU CAN ONLY CARRY ONE CELSIUS', 2); }
+      continue;
+    }
     if (t.kind === 'ibiza') {
       if (d < 0.8 && !P.totem) { t.gone = true; P.totem = true; P.glow = 0.3; sfx('ibiza'); say('YOU GOT THE SEAT IBIZA - TOTEM OF UNDYING', 3); }
       continue;
@@ -831,7 +862,7 @@ function titleScreen() { // the title fills the whole screen: no HUD frame until
   ctx = screenCtx; ctx.imageSmoothingEnabled = false; ctx.drawImage(view, 0, 0, SW, SH); ctx.imageSmoothingEnabled = true; // the evil sky, stretched chunky
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, SW, SH);
   difficultyPicker();
-  ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space shoot, E punch', 'Q jump back, F throw a bottle', 'walk into the EXIT wall to escape', 'CLICK TO START']
+  ['the horses have gone wrong.', 'WASD move, mouse / arrows turn', 'click or space shoot, E punch', 'Q jump back, F throw, C drink a Celsius', 'walk into the EXIT wall to escape', 'CLICK TO START']
     .forEach((l, i) => text(l, SW / 2, 137 + i * 11, 9, '#fff', 'center', '"Comic Sans MS", "Comic Sans", cursive'));
   disclaimer();
 }
@@ -879,7 +910,7 @@ function frame(now) {
   bigtitle.style.display = mode === 'title' && !window.introOn ? 'block' : 'none'; // intro.js drops its own copy in first
   logo.style.display = mode === 'title' || mode === 'win' || clock() - bossIntroAt < BOSS_INTRO_SECS ? 'none' : ''; // the corner logo belongs to the HUD
   if (mode === 'paused') overlay('PAUSED', ['click to carry on'], '#fd3');
-  if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, 'click to try again'], '#f22');
+  if (mode === 'dead') overlay('TRAMPLED', [`you got ${P.kills} of ${P.total} horses`, ...(canSudo() ? ['R - SUDO SAVE: back to the boss (one use)', 'click to restart the level'] : ['click to try again'])], '#f22');
   if (mode === 'map') drawMapScreen(screenCtx, now / 1000);                  // ui.js
   Music.want(song());                                                        // music.js crossfades when this changes
   requestAnimationFrame(frame);
@@ -898,7 +929,10 @@ function song() { // the track for what's happening now; undefined leaves the in
 
 cv.addEventListener('mousedown', e => {
   initAudio();
-  if (mode === 'play') { if (e.button === 2) throwBottle(); else keys.mouse = true; return; } // right-click throws a bottle
+  if (mode === 'play') {
+    if (!document.pointerLockElement) try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {} // the lock was refused or lost (Chrome refuses it for ~1 s after Esc): a click grabs the mouse again
+    if (e.button === 2) throwBottle(); else keys.mouse = true; return;            // right-click throws a bottle
+  }
   if (mode === 'title' && difficultyClick(e)) return;                        // picking a difficulty doesn't start the game
   if (mode === 'map') {                                                      // the between-levels map: click the next place
     if (!mapClick(e)) return;
@@ -907,7 +941,7 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (mode === 'win' && clock() - winAt < 3) return;                         // let the win screen land before a click can skip it
-  if (mode !== 'paused') { if (mode === 'title' || mode === 'win') { levelNo = 0; tokensBase = 0; RUN = { start: clock(), kills: 0, deaths: 0, bosses: 0, time: 0 }; } reset(); } // dying replays the same level; winning starts over
+  if (mode !== 'paused') { if (mode === 'title' || mode === 'win') { levelNo = 0; tokensBase = 0; RUN = { start: clock(), kills: 0, deaths: 0, bosses: 0, time: 0, sudo: [] }; } reset(); } // dying replays the same level; winning starts over
   mode = 'play';
   try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {} // some embedded views refuse it; arrows still turn
 });
@@ -917,6 +951,11 @@ addEventListener('mousemove', e => { if (document.pointerLockElement === cv) mou
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play') { mode = 'paused'; keys.mouse = false; } });
 addEventListener('keydown', e => { keys[e.code] = true; if (!P) return; if (e.code === 'Digit1') P.weapon = 'pistol'; if (e.code === 'Digit2' && P.hasShotgun && gunAt < 0) P.weapon = 'shotgun'; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keydown', e => {                                                 // R on the death screen: load the sudo save
+  if (e.code !== 'KeyR' || mode !== 'dead' || !canSudo()) return;
+  initAudio(); sudoLoad(); mode = 'play';
+  try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch {}
+});
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const bigtitle = document.getElementById('bigtitle'), logo = document.getElementById('logo');

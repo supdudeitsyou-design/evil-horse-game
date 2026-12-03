@@ -307,6 +307,8 @@ function drawScreen(now) {
   bossBarAndMessages(g, clock()); weaponIcon(g); minimap(g); tokenShow(g, clock()); gunShow(g, clock());
   const dcd = Math.max(0, P.dashCd || 0);                          // the Q jump: ready, or how long until it is
   outlined(g, dcd > 0 ? `Q JUMP ${Math.ceil(dcd)}` : 'Q JUMP READY', VX + 4, VY + VH - 17, dcd > 0 ? '#999' : '#7cff5c', `7px ${JANK.num}`, 'left');
+  if (P.boost > 0) outlined(g, `SPEED ${Math.ceil(P.boost)}`, VX + 4, VY + VH - 26, '#ff9a1a', `7px ${JANK.num}`, 'left');   // a Celsius running
+  else if (P.celsius) { g.drawImage(IMG.celsius, VX + 4, VY + VH - 40, 7, 7 * IMG.celsius.height / IMG.celsius.width); outlined(g, 'C DRINK', VX + 13, VY + VH - 26, '#fff', `7px ${JANK.num}`, 'left'); }
   if (P.bottles) {                                                 // Fireball bottles held: the bottle slot lights up with a count
     g.strokeStyle = Math.floor(now * 3) % 2 ? '#ff6a00' : '#e8b820'; g.lineWidth = 1.5; g.strokeRect(297.5, 96.5, 23, 25);
     outlined(g, 'x' + P.bottles, 318, 119, '#ff6a00', `8px ${JANK.num}`, 'right'); outlined(g, 'F', 302, 104, '#fff', `6px ${JANK.num}`, 'left');
@@ -563,9 +565,9 @@ function winScreen(g, now) {
   if (t > 1.4 && statsOut < 1) {
     const m = Math.floor(RUN.time / 60), sec = Math.floor(RUN.time % 60);
     const lines = [['HORSES SLAYED', RUN.kills, v => String(v)], ['BOSSES KILLED', RUN.bosses, v => `${v} / 3`], ['EVIL TOKENS', tokens, v => `${v} / ${LEVELS.length}`],
-      ['DEATHS', RUN.deaths, v => String(v)], ['TIME', Math.round(RUN.time), v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`]];
+      ['DEATHS', RUN.deaths, v => String(v)], ['SUDO SAVES USED', RUN.sudo.length, v => String(v)], ['TIME', Math.round(RUN.time), v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`]];
     g.save(); g.globalAlpha = 1 - statsOut;
-    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(SW / 2 - 78, 68, 156, 80); g.strokeStyle = '#ffd34a'; g.lineWidth = 0.8; g.strokeRect(SW / 2 - 78, 68, 156, 80);
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(SW / 2 - 78, 68, 156, 94); g.strokeStyle = '#ffd34a'; g.lineWidth = 0.8; g.strokeRect(SW / 2 - 78, 68, 156, 94);
     lines.forEach(([label, val, fmt], i) => {
       const lt = t - 1.4 - i * 0.55; if (lt < 0) return;
       if (winFx.ticked <= i) { winFx.ticked = i + 1; sfx('pickup'); }
@@ -575,7 +577,7 @@ function winScreen(g, now) {
     });
     if (t > 4.4) {                                                        // the rank, stamped on crooked
       const [letter, title] = winRank(), st = Math.min(1, (t - 4.4) / 0.2), ss = 2.2 - 1.2 * st;
-      if (winFx.ticked < 6) { winFx.ticked = 6; sfx('boom', 0.5); }
+      if (winFx.ticked < 7) { winFx.ticked = 7; sfx('boom', 0.5); }
       g.save(); g.translate(SW / 2 + 92, 120); g.rotate(-0.25); g.scale(ss, ss); g.globalAlpha = (1 - statsOut) * st;
       g.strokeStyle = '#e00000'; g.lineWidth = 2; g.strokeRect(-30, -22, 60, 40);
       g.fillStyle = '#e00000'; g.font = '26px Impact, sans-serif'; g.textAlign = 'center'; g.fillText(letter, 0, 6);

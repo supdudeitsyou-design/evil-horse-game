@@ -550,5 +550,17 @@
   "file": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
   "author": "Charlotte Baglioni",
   "licence": "CC0 1.0"
+ },
+ "assets/sprites/celsius.png": {
+  "title": "Celsius can, cut out by tools/make_celsius.py",
+  "author": "supplied by the user",
+  "licence": "NOT CC0 - user-supplied; the can is a commercial brand (joke use), confirm before any wider release",
+  "source": "supplied by the user in chat"
+ },
+ "tools/models/celsius.jpg": {
+  "title": "Celsius can photo",
+  "author": "supplied by the user",
+  "licence": "NOT CC0 - user-supplied; the can is a commercial brand (joke use), confirm before any wider release",
+  "source": "supplied by the user in chat"
  }
 }

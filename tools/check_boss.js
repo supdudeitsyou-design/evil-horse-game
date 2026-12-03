@@ -16,7 +16,7 @@ const page = {
   document: loose({ getElementById: canvas, createElement: canvas, querySelector: canvas, body: canvas() }),
   Image, Audio: class { cloneNode() { return this; } play() { return Promise.resolve(); } pause() {} }, DOMMatrix: any(), localStorage: { getItem() {}, setItem() {} },
   location: { search: "", hash: "" }, navigator: loose({}), AudioContext: class { constructor() { return any(); } },
-  addEventListener() {}, requestAnimationFrame() {}, devicePixelRatio: 1, performance, setTimeout, clearTimeout, setInterval, clearInterval, console, Promise,
+  addEventListener() {}, requestAnimationFrame() {}, devicePixelRatio: 1, performance, structuredClone, setTimeout, clearTimeout, setInterval, clearInterval, console, Promise,
 };
 page.window = page;
 const game = vm.createContext(page);
@@ -48,6 +48,10 @@ const fight = `(async () => {
     step(5, watch); r.leftRoom = leftRoom;
     b.waves = b.nWaves; b.phase = 0; hurtHorse(b, b.maxhp * 2); r.dead = b.state === 'dead';
     r.doorsOpen = !P.gateShut && gateCells.every(([x, y]) => map[y][x] === '.');
+    r.cans = things.filter(t => t.kind === 'celsius').length;
+    mode = 'dead'; r.sudoOffered = !!canSudo(); sudoLoad(); mode = 'play';    // the sudo save: back to the door slamming, boss whole
+    const b2 = things.find(t => t.kind === 'boss' && !t.minion);
+    r.sudoOk = b2.hp === b2.maxhp && b2.state !== 'dead' && P.gateShut && !P.bossDead && gateCells.every(([x, y]) => map[y][x] === 'G') && !canSudo();
     out.push(r);
   }
   mode = 'title';                                                   // so the after-boss cutscene timers do nothing
@@ -64,6 +68,8 @@ vm.runInContext(fight, game).then(results => {
     assert(r.backAfterWave, `${at} the boss did not come back once the wave was dead`);
     assert(!r.leftRoom, `${at} the boss or a wave horse got outside the room while the door was shut`);
     assert(r.dead && r.doorsOpen, `${at} killing the boss did not open the doors`);
+    assert(r.cans === 2, `${at} expected 2 Celsius cans, found ${r.cans}`);
+    assert(r.sudoOffered && r.sudoOk, `${at} the sudo save did not put you back at the door slam with the boss whole (or it can be used twice)`);
     console.log(`${at} boss fight ok (wave of ${r.wave}, door shut, boss stayed in his room, doors open when he dies)`);
   }
 }).catch(e => { console.error(e.message); process.exit(1); });
